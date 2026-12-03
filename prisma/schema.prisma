@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Expense {
+  id                Int      @id @default(autoincrement())
+  title             String
+  amount            Float
+  type              String   @default("Expense")
+  category          String   @default("Other Expense")
+  account           String   @default("Cash")
+  moneyIn           Float    @default(0)
+  moneyOut          Float    @default(0)
+  notes             String   @default("")
+  person            String   @default("")
+  sourceBank        String   @default("")
+  destinationBank   String   @default("")
+  createdAt         DateTime @default(now())
+}
+
+model LoanPerson {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+}
+
+model BankAccount {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+}
