@@ -80,6 +80,8 @@ export default function Home() {
   });
   const [activeTab, setActiveTab] = useState<"all" | "loans" | "banks" | "transactions">("all");
   const [selectedBank, setSelectedBank] = useState("All Banks");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   async function load() {
     try {
@@ -122,6 +124,22 @@ export default function Home() {
     load();
     loadPeople();
     loadBanks();
+
+    const params = new URLSearchParams(window.location.search);
+    const page = Number(params.get("page"));
+    const size = Number(params.get("pageSize"));
+    setCurrentPage(Number.isFinite(page) && page > 0 ? page : 1);
+    setPageSize([10, 25, 50, 100].includes(size) ? size : 10);
+
+    const onPopState = () => {
+      const nextParams = new URLSearchParams(window.location.search);
+      const nextPage = Number(nextParams.get("page"));
+      const nextSize = Number(nextParams.get("pageSize"));
+      setCurrentPage(Number.isFinite(nextPage) && nextPage > 0 ? nextPage : 1);
+      setPageSize([10, 25, 50, 100].includes(nextSize) ? nextSize : 10);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   async function save(e: FormEvent) {
@@ -348,6 +366,28 @@ export default function Home() {
     loadBanks();
   }, []);
 
+  const sortedTransactions = useMemo(
+    () => [...yearExpenses].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    [yearExpenses]
+  );
+  const totalPages = Math.max(1, Math.ceil(sortedTransactions.length / pageSize));
+  const pagedTransactions = sortedTransactions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  function updatePagination(page: number, size = pageSize) {
+    const safePage = Math.max(1, Math.min(page, Math.max(1, Math.ceil(sortedTransactions.length / size))));
+    setCurrentPage(safePage);
+    setPageSize(size);
+
+    const params = new URLSearchParams(window.location.search);
+    params.set("page", String(safePage));
+    params.set("pageSize", String(size));
+    window.history.pushState({}, "", `${window.location.pathname}?${params.toString()}`);
+  }
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
   return (
     <main className="dashboard">
       <header className="topbar">
@@ -556,40 +596,61 @@ export default function Home() {
                 </tr>
               </thead>
               <tbody>
-                {[...yearExpenses]
-                  .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-                  .map((item) => (
-                    <tr key={item.id}>
-                      <td>{new Date(item.createdAt).toLocaleDateString("en-GB")}</td>
-                      <td>{item.title}</td>
-                      <td>{item.type}</td>
-                      <td>{item.category}</td>
-                      <td>{item.account}</td>
-                      <td className="moneyIn">{item.moneyIn ? money(item.moneyIn) : ""}</td>
-                      <td className="moneyOut">{item.moneyOut ? money(item.moneyOut) : ""}</td>
-                      <td>{item.notes}</td>
-                      <td>
-                        <div className="rowActions">
-                          <button
-                            className="edit"
-                            onClick={() => openEdit(item)}
-                            aria-label="Edit transaction"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="delete"
-                            onClick={() => remove(item.id)}
-                            aria-label="Delete transaction"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                {pagedTransactions.map((item) => (
+                  <tr key={item.id}>
+                    <td>{new Date(item.createdAt).toLocaleDateString("en-GB")}</td>
+                    <td>{item.title}</td>
+                    <td>{item.type}</td>
+                    <td>{item.category}</td>
+                    <td>{item.account}</td>
+                    <td className="moneyIn">{item.moneyIn ? money(item.moneyIn) : ""}</td>
+                    <td className="moneyOut">{item.moneyOut ? money(item.moneyOut) : ""}</td>
+                    <td>{item.notes}</td>
+                    <td>
+                      <div className="rowActions">
+                        <button
+                          className="edit"
+                          onClick={() => openEdit(item)}
+                          aria-label="Edit transaction"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="delete"
+                          onClick={() => remove(item.id)}
+                          aria-label="Delete transaction"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
+          </div>
+          <div className="pagination">
+            <label>
+              Rows per page
+              <select value={pageSize} onChange={(e) => updatePagination(1, Number(e.target.value))}>
+                {[10, 25, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
+              </select>
+            </label>
+            <span>{sortedTransactions.length ? (currentPage - 1) * pageSize + 1 : 0}-{Math.min(currentPage * pageSize, sortedTransactions.length)} of {sortedTransactions.length}</span>
+            <button
+              className="prevPage"
+              onClick={() => updatePagination(currentPage - 1)}
+              disabled={currentPage === 1}
+            >
+              ◀️ Previous
+            </button>
+            <button
+              className="nextPage"
+              onClick={() => updatePagination(currentPage + 1)}
+              disabled={currentPage === totalPages}
+            >
+              Next ▶️
+            </button>
           </div>
         </section>
       )}
