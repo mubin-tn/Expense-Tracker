@@ -388,6 +388,38 @@ export default function Home() {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [currentPage, totalPages]);
 
+  useEffect(() => {
+    if (!showForm && !showPeopleForm && !showBankForm) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [showForm, showPeopleForm, showBankForm]);
+
+  useEffect(() => {
+    if (showForm) {
+      const frame = window.requestAnimationFrame(() => {
+        document.querySelector(".transactionForm")?.scrollTo({ top: 0 });
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+  }, [showForm]);
+
+  useEffect(() => {
+    if (form.account !== "Bank" || bankAccounts.length !== 1) return;
+
+    const onlyBank = bankAccounts[0];
+    if (form.sourceBank === onlyBank && form.destinationBank === onlyBank) return;
+
+    setForm((current) => ({
+      ...current,
+      sourceBank: onlyBank,
+      destinationBank: onlyBank,
+    }));
+  }, [form.account, bankAccounts]);
+
   return (
     <main className="dashboard">
       <header className="topbar">
@@ -782,21 +814,19 @@ export default function Home() {
             {["Loan Taken", "Loan Repayment", "Loan Given", "Loan Returned"].includes(form.type) && (
               <label>
                 Lender / Borrower
-                <input
-                  list="loan-people"
+                <select
                   value={form.person}
                   onChange={(e) => setForm({ ...form, person: e.target.value })}
-                  placeholder="Select or enter a name"
                   required
-                />
-                <datalist id="loan-people">
+                >
+                  <option value="">Select lender / borrower</option>
                   {Array.from(new Set([
                     ...loanPeopleList,
                     ...expenses.map((item) => item.person).filter((person): person is string => Boolean(person)),
                   ])).map((person) => (
-                    <option key={person} value={person} />
+                    <option key={person} value={person}>{person}</option>
                   ))}
-                </datalist>
+                </select>
               </label>
             )}
             {(form.type === "Cash Deposit" || form.type === "Cash Withdraw") && (
