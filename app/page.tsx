@@ -426,7 +426,7 @@ export default function Home() {
         <div>
           <span className="brandMark">ET</span>
           <div>
-            <strong>Expense Tracker</strong>
+            <strong>**Expense Tracker**</strong>
             <small>Personal finance dashboard</small>
           </div>
         </div>
