@@ -1,0 +1,122 @@
+import type { Expense, PeriodOption } from "./types";
+
+export const categories = [
+  "Salary",
+  "Business Income",
+  "Gift Received",
+  "Other Income",
+  "Food & Groceries",
+  "Rent / Housing",
+  "Utilities (Electric, Water, Internet)",
+  "Transport / Fuel",
+  "Phone",
+  "Health",
+  "Education",
+  "Clothing",
+  "Shopping",
+  "Entertainment",
+  "Family & Gifts",
+  "Bank Fees",
+  "Loan Interest",
+  "Loan Taken",
+  "Loan Repayment",
+  "Loan Given",
+  "Loan Returned",
+  "Cash Withdraw",
+  "Cash Deposit",
+  "Bank to Bank Transfer",
+  "Personal Expenses",
+  "Reserve",
+  "Personal Fooding",
+  "Other Expense",
+];
+
+export const LOAN_TYPES = ["Loan Taken", "Loan Repayment", "Loan Given", "Loan Returned"];
+export const INCOME_TYPES = ["Income", "Loan Taken", "Loan Returned"];
+export const EXPENSE_TYPES = ["Expense", "Loan Repayment", "Loan Given"];
+
+export const getLocalDateString = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+export const money = (value: number) =>
+  value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+export const formatDate = (value: string) => new Date(value).toLocaleDateString("en-GB");
+
+export const byNewest = (a: Expense, b: Expense) =>
+  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+
+export const periodOptions: { value: PeriodOption; label: string }[] = [
+  { value: "currentMonth", label: "Current month" },
+  { value: "lastMonth", label: "Last month" },
+  { value: "last2Months", label: "Last 2 months" },
+  { value: "lastQuarter", label: "Last quarter" },
+  { value: "currentQuarter", label: "Current quarter" },
+  { value: "lastYear", label: "Last year" },
+  { value: "thisYear", label: "This year" },
+];
+
+export const getPeriodRange = (period: PeriodOption, referenceYear = new Date().getFullYear()) => {
+  const now = new Date();
+  const year = period === "thisYear" ? referenceYear : now.getFullYear();
+  const month = now.getMonth();
+
+  if (period === "lastMonth") {
+    const start = new Date(year, month - 1, 1);
+    const end = new Date(year, month, 0, 23, 59, 59, 999);
+    return { start, end, label: start.toLocaleDateString("en-US", { month: "long", year: "numeric" }) };
+  }
+  if (period === "last2Months") {
+    const start = new Date(year, month - 2, 1);
+    const end = new Date(year, month, 0, 23, 59, 59, 999);
+    return { start, end, label: "Last 2 months" };
+  }
+  if (period === "lastQuarter" || period === "currentQuarter") {
+    const currentQuarterStart = Math.floor(month / 3) * 3;
+    const quarterStartMonth = period === "currentQuarter" ? currentQuarterStart : currentQuarterStart - 3;
+    const start = new Date(year, quarterStartMonth, 1);
+    const end = period === "currentQuarter"
+      ? new Date(year, quarterStartMonth + 3, 0, 23, 59, 59, 999)
+      : new Date(year, currentQuarterStart, 0, 23, 59, 59, 999);
+    const quarter = Math.floor(start.getMonth() / 3) + 1;
+    return { start, end, label: `Q${quarter} ${start.getFullYear()}` };
+  }
+  if (period === "lastYear") {
+    return {
+      start: new Date(year - 1, 0, 1),
+      end: new Date(year - 1, 11, 31, 23, 59, 59, 999),
+      label: String(year - 1),
+    };
+  }
+  if (period === "currentMonth") {
+    const start = new Date(year, month, 1);
+    const end = new Date(year, month + 1, 0, 23, 59, 59, 999);
+    return { start, end, label: start.toLocaleDateString("en-US", { month: "long", year: "numeric" }) };
+  }
+
+  return {
+    start: new Date(year, 0, 1),
+    end: new Date(year, 11, 31, 23, 59, 59, 999),
+    label: String(year),
+  };
+};
+
+/** Expenses inside the chosen period. "thisYear" uses selectedYear. */
+export const filterByPeriod = (expenses: Expense[], period: PeriodOption, selectedYear = new Date().getFullYear()) => {
+  const range = getPeriodRange(period);
+  return expenses.filter((item) => {
+    const date = new Date(item.createdAt);
+    if (period === "thisYear") return date.getFullYear() === selectedYear;
+    return date >= range.start && date <= range.end;
+  });
+};
+
+export const PAGE_SIZES = [10, 25, 50, 100];
+
+export const paginate = <T,>(rows: T[], page: number, pageSize: number) => ({
+  totalPages: Math.max(1, Math.ceil(rows.length / pageSize)),
+  rows: rows.slice((page - 1) * pageSize, page * pageSize),
+});

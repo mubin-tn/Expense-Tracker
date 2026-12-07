@@ -1,0 +1,123 @@
+"use client";
+
+import { createContext, Dispatch, ReactNode, SetStateAction, useContext, useEffect, useMemo, useState } from "react";
+import type { Expense } from "../lib/types";
+import TransactionFormModal from "./TransactionFormModal";
+
+type DataContextValue = {
+  expenses: Expense[];
+  bankAccounts: string[];
+  setBankAccounts: Dispatch<SetStateAction<string[]>>;
+  loanPeople: string[];
+  setLoanPeople: Dispatch<SetStateAction<string[]>>;
+  addBank: (name: string) => Promise<void>;
+  addPerson: (name: string) => Promise<void>;
+  removeExpense: (id: number) => Promise<void>;
+  openAdd: () => void;
+  openEdit: (item: Expense) => void;
+};
+
+const DataContext = createContext<DataContextValue | null>(null);
+
+export function useData() {
+  const value = useContext(DataContext);
+  if (!value) throw new Error("useData must be used inside <DataProvider>");
+  return value;
+}
+
+async function fetchJson(url: string) {
+  const response = await fetch(url);
+  return response.json();
+}
+
+async function postName(url: string, name: string) {
+  await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+}
+
+const uniqueNames = (rows: { name: string }[]) => Array.from(new Set(rows.map((row) => row.name)));
+
+/**
+ * Holds data shared by every page (transactions, banks, lenders/borrowers)
+ * plus the add/edit transaction dialog. Lives in the root layout, so it is
+ * loaded once and survives navigation between pages.
+ */
+export default function DataProvider({ children }: { children: ReactNode }) {
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [bankAccounts, setBankAccounts] = useState<string[]>([]);
+  const [loanPeople, setLoanPeople] = useState<string[]>([]);
+  // undefined = dialog closed, null = adding, Expense = editing
+  const [editing, setEditing] = useState<Expense | null | undefined>(undefined);
+
+  async function loadExpenses() {
+    try {
+      const data = await fetchJson("/api/expenses");
+      if (Array.isArray(data) && data.length) setExpenses(data);
+    } catch {
+      /* keep current data */
+    }
+  }
+
+  useEffect(() => {
+    loadExpenses();
+    fetchJson("/api/loan-people")
+      .then((data) => Array.isArray(data) && setLoanPeople(uniqueNames(data)))
+      .catch(() => {});
+    fetchJson("/api/bank-accounts")
+      .then((data) => Array.isArray(data) && setBankAccounts(uniqueNames(data)))
+      .catch(() => {});
+  }, []);
+
+  // Lender/borrower choices also include names already used on transactions.
+  const personOptions = useMemo(
+    () => Array.from(new Set([
+      ...loanPeople,
+      ...expenses.map((item) => item.person).filter((person): person is string => Boolean(person)),
+    ])),
+    [loanPeople, expenses]
+  );
+
+  const value: DataContextValue = {
+    expenses,
+    bankAccounts,
+    setBankAccounts,
+    loanPeople,
+    setLoanPeople,
+    async addBank(name) {
+      await postName("/api/bank-accounts", name);
+      setBankAccounts((banks) => Array.from(new Set([...banks, name])));
+    },
+    async addPerson(name) {
+      await postName("/api/loan-people", name);
+      setLoanPeople((people) => Array.from(new Set([...people, name])));
+    },
+    async removeExpense(id) {
+      await fetch(`/api/expenses/${id}`, { method: "DELETE" });
+      setExpenses((items) => items.filter((item) => item.id !== id));
+    },
+    openAdd: () => setEditing(null),
+    openEdit: (item) => setEditing(item),
+  };
+
+  return (
+    <DataContext.Provider value={value}>
+      {children}
+      {editing !== undefined && (
+        <TransactionFormModal
+          key={editing?.id ?? "new"}
+          editing={editing}
+          bankAccounts={bankAccounts}
+          people={personOptions}
+          onClose={() => setEditing(undefined)}
+          onSaved={() => {
+            setEditing(undefined);
+            loadExpenses();
+          }}
+        />
+      )}
+    </DataContext.Provider>
+  );
+}

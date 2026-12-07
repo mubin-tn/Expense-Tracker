@@ -133,3 +133,6 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 }
 @media (max-width: 800px) { .prayerEntryRow { grid-template-columns: 1fr; }.prayerOptions { grid-template-columns: repeat(3, 1fr); }.prayerHeader { align-items: flex-start; } }
 @media (max-width: 480px) { .prayerOptions { grid-template-columns: repeat(2, 1fr); }.prayerHeader { flex-direction: column; padding: 10px 12px; }.prayerDateLabel { width: 100%; }.prayerDateLabel input { width: 100%; }.tabList { grid-template-columns: repeat(5, 1fr); }.tab { font-size: 11px !important; } }
+.transactionFilters { flex-wrap: wrap; justify-content: flex-end; padding-top: 8px; }
+.transactionFilters select { min-width: 130px; }
+@media (max-width: 600px) { .transactionsPanel .sectionHeader { flex-direction: column; align-items: stretch; }.transactionFilters { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 10px 10px; }.transactionFilters select { min-width: 0; width: 100%; }.transactionFilters .secondaryButton { grid-column: 1 / -1; } }

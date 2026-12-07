@@ -1,0 +1,28 @@
+export type Expense = {
+  id: number;
+  title: string;
+  amount: number;
+  type: string;
+  category: string;
+  account: string;
+  moneyIn: number;
+  moneyOut: number;
+  notes: string;
+  person?: string;
+  sourceBank?: string;
+  destinationBank?: string;
+  createdAt: string;
+};
+
+export type PeriodOption = "currentMonth" | "lastMonth" | "last2Months" | "lastQuarter" | "currentQuarter" | "lastYear" | "thisYear";
+
+export type PrayerKey = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
+
+export type PrayerStatus = "mosque" | "jamat" | "alone" | "kaja" | "no" | "na";
+
+export type PrayerRecord = {
+  id: number;
+  date: string;
+} & Record<PrayerKey, PrayerStatus | "">;
+
+export type PrayerPeriod = "last40" | "currentMonth" | "lastMonth" | "lastQuarter" | "currentQuarter" | "last6Months" | "lastYear" | "currentYear";
