@@ -8,19 +8,19 @@ datasource db {
 }
 
 model Expense {
-  id                Int      @id @default(autoincrement())
-  title             String
-  amount            Float
-  type              String   @default("Expense")
-  category          String   @default("Other Expense")
-  account           String   @default("Cash")
-  moneyIn           Float    @default(0)
-  moneyOut          Float    @default(0)
-  notes             String   @default("")
-  person            String   @default("")
-  sourceBank        String   @default("")
-  destinationBank   String   @default("")
-  createdAt         DateTime @default(now())
+  id              Int      @id @default(autoincrement())
+  title           String
+  amount          Float
+  type            String   @default("Expense")
+  category        String   @default("Other Expense")
+  account         String   @default("Cash")
+  moneyIn         Float    @default(0)
+  moneyOut        Float    @default(0)
+  notes           String   @default("")
+  person          String   @default("")
+  sourceBank      String   @default("")
+  destinationBank String   @default("")
+  createdAt       DateTime @default(now())
 }
 
 model LoanPerson {
@@ -47,4 +47,72 @@ model PrayerRecord {
   maghrib   String   @default("")
   isha      String   @default("")
   createdAt DateTime @default(now())
+}
+
+// ── Quran (Quran Foundation Content Sync) ─────────────────────────────
+// Filled and kept fresh by lib/quran-sync.ts. The Quran Foundation terms
+// require re-syncing at least every 7 days (see vercel.json cron).
+
+model QuranChapter {
+  id          Int    @id
+  nameSimple  String
+  nameArabic  String
+  versesCount Int
+}
+
+model QuranVerse {
+  id          Int    @id
+  chapterId   Int
+  verseNumber Int
+  verseKey    String @unique
+  textUthmani String @default("")
+
+  @@index([chapterId, verseNumber])
+}
+
+model QuranWord {
+  id                   Int     @id
+  verseId              Int
+  chapterId            Int
+  position             Int
+  verseKey             String
+  charTypeName         String
+  textIndopakNastaleeq String?
+  textIndopak          String?
+
+  @@index([verseId, position])
+}
+
+/// Word-level text from word_by_word_translations / word_by_word_transliterations.
+model QuranWordText {
+  resourceGroup String
+  resourceId    Int
+  id            Int
+  wordId        Int
+  text          String
+
+  @@id([resourceGroup, resourceId, id])
+  @@index([resourceGroup, resourceId, wordId])
+}
+
+/// Full-verse translations (text may contain <sup> footnote markers).
+model QuranTranslation {
+  resourceId Int
+  id         Int
+  verseKey   String
+  text       String
+
+  @@id([resourceId, id])
+  @@index([resourceId, verseKey])
+}
+
+model QuranSyncState {
+  /// "production" or "prelive"
+  id           String    @id
+  resources    String
+  syncToken    String?
+  /// { "group:id": "etag" } of the last downloaded snapshots
+  etags        Json      @default("{}")
+  lastSyncedAt DateTime?
+  lastError    String?
 }

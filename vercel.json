@@ -1,5 +1,11 @@
 {
   "framework": "nextjs",
   "buildCommand": "npm run vercel-build",
-  "installCommand": "npm ci"
+  "installCommand": "npm ci",
+  "crons": [
+    {
+      "path": "/api/quran/sync",
+      "schedule": "0 3 * * 1"
+    }
+  ]
 }

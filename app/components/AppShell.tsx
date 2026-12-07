@@ -10,7 +10,12 @@ const tabs = [
   { href: "/banks", label: "Banks Summary" },
   { href: "/transactions", label: "Transactions" },
   { href: "/prayers", label: "Prayers" },
+  { href: "/quran", label: "Quran" },
 ];
+
+/** A tab stays active on its sub-pages, e.g. /quran/hifz for /quran. */
+const isActive = (pathname: string, href: string) =>
+  pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
 async function loadNextPrayer(): Promise<string> {
   try {
@@ -87,7 +92,7 @@ function Shell({ children }: { children: ReactNode }) {
             <button
               key={tab.href}
               type="button"
-              className={pathname === tab.href ? "tab active" : "tab"}
+              className={isActive(pathname, tab.href) ? "tab active" : "tab"}
               onClick={() => router.push(tab.href)}
             >
               {tab.label}

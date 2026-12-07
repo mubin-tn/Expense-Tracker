@@ -1,0 +1,63 @@
+export type QuranChapter = {
+  id: number;
+  nameSimple: string;
+  nameArabic: string;
+  nameBangla: string;
+  versesCount: number;
+  revelationPlace: string;
+  bismillahPre: boolean;
+};
+
+export type QuranWord = {
+  id: number;
+  /** "word" for a real word, "end" for the ayah-number marker */
+  type: string;
+  arabic: string;
+  bangla: string;
+  transliteration: string;
+};
+
+export type QuranVerse = {
+  key: string;
+  number: number;
+  arabic: string;
+  translation: string;
+  words: QuranWord[];
+};
+
+export type QuranVersePage = {
+  verses: QuranVerse[];
+  nextPage: number | null;
+  totalVerses: number;
+};
+
+export type QuranTranslationOption = { id: number; name: string; source: string };
+
+export type QuranIndex = {
+  /** "database" once Content Sync has run, otherwise "api" */
+  source: "database" | "api";
+  translations: QuranTranslationOption[];
+  chapters: QuranChapter[];
+};
+
+export type MushafWord = {
+  id: number;
+  /** "word", or "end" for the ayah-end marker (its text holds any waqf signs) */
+  type: string;
+  text: string;
+  verseKey: string;
+  verseNumber: number;
+  chapter: number;
+};
+
+export type MushafLine = { number: number; words: MushafWord[] };
+
+export type MushafPage = {
+  page: number;
+  mushaf: number;
+  /** "madani" when the Indo-Pak layout was not available and standard pages were used */
+  layout: "indopak" | "madani";
+  linesPerPage: number;
+  juz: number;
+  lines: MushafLine[];
+};
