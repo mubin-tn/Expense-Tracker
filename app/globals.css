@@ -10,7 +10,11 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .summaryCard, .panel, .chartCard { max-width: 1180px; margin-left: auto; margin-right: auto; background: #fff; border: 1px solid #dde4ec; }
 .summaryCard { border-top: 4px solid var(--blue); border-radius: 7px; padding: 14px 18px; }.summaryTitle { color: var(--blue); font-size: 20px; font-weight: 800; margin-bottom: 10px; }.summaryTitle span { float: right; font-size: 12px; color: #7b8798; font-weight: 400; }
 .summaryGrid { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid #dae1ea; }.summaryGrid div { padding: 10px 12px; border-right: 1px solid #dae1ea; }.summaryGrid div:last-child { border-right: 0; }.summaryGrid span { display: block; color: #69758a; font-size: 12px; }.summaryGrid strong { display: block; margin-top: 4px; font-size: 17px; }.summaryGrid .net strong { color: var(--blue); }
-.controls { max-width: 1180px; margin: 12px auto 10px; }.controls label { font-weight: 700; color: #34435a; }.controls input { margin-left: 8px; width: 90px; padding: 7px 8px; border: 1px solid #ed754b; border-left: 5px solid #ed754b; border-radius: 3px; }
+.controls { max-width: 1180px; margin: 12px auto 10px; display: flex; align-items: flex-end; gap: 12px; }
+.controls label { font-weight: 700; color: #34435a; }
+.controls input { margin-left: 8px; width: 90px; padding: 7px 8px; border: 1px solid #ed754b; border-left: 5px solid #ed754b; border-radius: 3px; }
+.controls select { margin-left: 8px; min-width: 150px; padding: 7px 8px; border: 1px solid #ed754b; border-left: 5px solid #ed754b; border-radius: 3px; }
+.periodLabel { color: #214f91; font-size: 13px; font-weight: 700; padding-bottom: 8px; }
 .middleGrid { max-width: 1180px; margin: 0 auto 12px; display: grid; grid-template-columns: 1.45fr 1fr; gap: 12px; }.panel { border-radius: 4px; }.panel h2, .chartCard h2 { margin: 0; padding: 9px 12px; color: white; background: linear-gradient(90deg, #234f8d, #1d4380); font-size: 15px; }.panel h2 span { font-weight: 400; font-size: 12px; }
 .tableWrap { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: 13px; } th { background: #22508e; color: white; text-align: left; padding: 7px 8px; border-right: 1px solid #d4dde7; } td { padding: 6px 8px; border: 1px solid #d9e0e8; } tbody tr:nth-child(even) { background: #fafbfd; }
 .categoryList { height: 300px; overflow-y: auto; }.categoryList div { display: flex; justify-content: space-between; padding: 7px 10px; border-bottom: 1px solid #e4e8ed; }.categoryList p { padding: 12px; color: #8490a2; }
@@ -51,6 +55,81 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .pagination button { border: 1px solid #ccd5e1; border-radius: 5px; background: #fff; color: #214f91; padding: 7px 10px; font-weight: 700; }
 .pagination button:disabled { color: #aab3bf; cursor: not-allowed; }
 .pagination span { color: #69758a; font-size: 12px; }
-@media (max-width: 800px) { .dashboard { padding: 12px; }.summaryGrid { grid-template-columns: repeat(2,1fr); }.summaryGrid div { border-bottom: 1px solid #dae1ea; }.middleGrid { grid-template-columns: 1fr; }.chartCard { height: 250px; }.topbar { align-items: flex-start; }.topbar small { display: none; }.brandMark { display: none; } .loanSummaryCards { grid-template-columns: repeat(2, 1fr); } }
+.pieChartCard { height: auto; min-height: 330px; }
+.pieChartContent { display: grid; grid-template-columns: 280px 1fr; align-items: center; gap: 28px; padding: 22px 26px; }
+.pieChart { width: 220px; height: 220px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; }
+.pieChartCenter { width: 118px; height: 118px; border-radius: 50%; background: white; display: grid; place-items: center; align-content: center; text-align: center; box-shadow: 0 2px 12px rgba(23,61,115,.12); }
+.pieChartCenter strong { max-width: 105px; font-size: 15px; color: #173d73; }
+.pieChartCenter span { margin-top: 4px; color: #778398; font-size: 11px; }
+.pieLegend { max-height: 260px; overflow-y: auto; display: grid; gap: 7px; }
+.pieLegendRow { display: grid; grid-template-columns: 12px minmax(120px, 1fr) 58px 110px; align-items: center; gap: 8px; padding: 7px 8px; border-bottom: 1px solid #edf1f5; font-size: 12px; }
+.pieColor { width: 11px; height: 11px; border-radius: 3px; }
+.pieName { color: #34435a; }
+.pieLegendRow strong { color: #173d73; text-align: right; }
+.pieValue { color: #69758a; text-align: right; }
+.pieEmpty { text-align: center; color: #8490a2; padding: 70px 20px; }
+.prayerStatus { min-width: 190px; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid #cdd9e8; border-radius: 7px; background: #f8fbff; }
+.prayerStatus .prayerIcon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #e8f0fb; color: #214f91; font-size: 20px; }
+.prayerStatus div { display: grid; gap: 1px; }
+.prayerStatus small { color: #778398; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.prayerStatus strong { color: #173d73; font-size: 12px; white-space: nowrap; }
+.detailTableHeader { padding: 10px 12px 6px; border-top: 1px solid #dde4ec; }
+.detailTableHeader h3 { margin: 0; color: #214f91; font-size: 14px; }
+.loanTransactionsTable table, .bankTransactionsTable table { min-width: 760px; }
+.viewTransactionsButton { border: 1px solid #b8c6d8; border-radius: 5px; background: #edf4fc; color: #214f91; padding: 6px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.viewTransactionsButton:hover { background: #dceafa; }
+.transactionDetailModal { width: min(820px, 100%); max-height: 82vh; overflow: hidden; background: white; border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.24); }
+.transactionDetailModal .formHead { padding: 14px 16px; border-bottom: 1px solid #dde4ec; }
+.transactionDetailModal .formHead h2 { margin: 0; }
+.transactionDetailModal .formHead p { margin: 3px 0 0; color: #778398; font-size: 12px; }
+.transactionDetailModal .formHead button { border: 0; background: #edf1f6; border-radius: 50%; width: 32px; height: 32px; }
+.transactionDetailModal .tableWrap { max-height: calc(82vh - 70px); }
+.transactionDetailModal table { min-width: 680px; }
+/* Prayer tracker */
+.prayerPanel { overflow: hidden; }
+.prayerHeader { padding-right: 12px; }
+.prayerHeader p { padding-left: 12px; }
+.prayerDateLabel { display: grid; gap: 4px; color: #69758a; font-size: 12px; }
+.prayerDateLabel input { border: 1px solid #ccd5e1; border-radius: 6px; padding: 8px 10px; color: #173d73; }
+.prayerEntryGrid { padding: 10px 12px 12px; display: grid; gap: 8px; }
+.prayerEntryRow { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 12px; padding: 9px; border: 1px solid #dde4ec; border-radius: 8px; }
+.prayerName { display: grid; gap: 3px; }
+.prayerName strong { color: #173d73; }.prayerName span { color: #778398; font-size: 12px; }
+.prayerOptions { display: grid; grid-template-columns: repeat(6, minmax(70px, 1fr)); gap: 6px; }
+.prayerOption { min-height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #ccd5e1; border-radius: 7px; background: #ffffff; color: #526176; font-size: 12px; font-weight: 800; cursor: pointer; }
+.prayerOption input { accent-color: #173d73; }
+.prayerOption:has(input:checked).prayer-mosque, .prayerOption:has(input:checked).prayer-jamat, .prayerOption:has(input:checked).prayer-na { background: #a8d7b5; color: #155a36; border-color: #6dbb85; }
+.prayerOption:has(input:checked).prayer-alone { background: #ffe483; color: #695300; border-color: #d7b940; }
+.prayerOption:has(input:checked).prayer-kaja { background: #efb9d1; color: #812e58; border-color: #d98daf; }
+.prayerOption:has(input:checked).prayer-no { background: #efaaaa; color: #971d1d; border-color: #d96e6e; }
+.prayerOption:has(input:checked) { outline: 3px solid rgba(33,79,145,.18); }
+.prayerHistoryHeader { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-top: 1px solid #dde4ec; border-bottom: 1px solid #dde4ec; }
+.prayerHistoryHeader h3 { margin: 0; color: #214f91; }.prayerHistoryHeader select { border: 1px solid #ccd5e1; border-radius: 6px; padding: 7px 9px; }
+.prayerHistoryButton { min-height: 36px; padding: 8px 10px; white-space: nowrap; }
+.prayerHistoryTable { min-width: 760px; }.prayerHistoryTable td { text-align: center; }.prayerHistoryTable td:first-child { text-align: left; }
+.prayerBadge { display: inline-block; min-width: 64px; padding: 5px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.prayerBadge.prayer-mosque, .prayerBadge.prayer-jamat, .prayerBadge.prayer-na { background: #dcefe3; color: #1f6c42; }
+.prayerBadge.prayer-alone { background: #fff2bf; color: #806500; }
+.prayerBadge.prayer-kaja { background: #f7dce8; color: #9b3d68; }
+.prayerBadge.prayer-no { background: #f7d9d9; color: #ad2d2d; }
+.prayerBadge.prayer-empty { background: #edf1f5; color: #8490a2; }
+.prayerEmpty { text-align: center; color: #8490a2; padding: 18px !important; }
+.prayerModalActions { display: flex; align-items: center; gap: 8px; }
+.prayerModalActions select { border: 1px solid #ccd5e1; border-radius: 6px; padding: 7px 9px; color: #34435a; }
+.prayerHistoryModal { width: min(940px, 100%); }
+.prayerHistoryModal .tableWrap { max-height: calc(82vh - 70px); }
+@media (max-width: 800px) { .dashboard { padding: 12px; }.summaryGrid { grid-template-columns: repeat(2,1fr); }.summaryGrid div { border-bottom: 1px solid #dae1ea; }.middleGrid { grid-template-columns: 1fr; }.chartCard { height: 250px; }.topbar { align-items: flex-start; }.topbar small { display: none; }.brandMark { display: none; } .loanSummaryCards { grid-template-columns: repeat(2, 1fr); } .pieChartContent { grid-template-columns: 1fr; }.pieChart { width: 200px; height: 200px; }.pieLegend { width: 100%; }.pieLegendRow { grid-template-columns: 12px minmax(100px, 1fr) 55px 100px; } }
 @media (max-width: 600px) { .pageTabs { align-items: stretch; flex-direction: column; }.tabList { display: grid; grid-template-columns: repeat(3, 1fr); }.tab { padding-inline: 6px; font-size: 12px; }.pageTabs .secondaryButton { width: 100%; } }
 @media (max-width: 480px) { .topbar strong { font-size: 17px; }.topbar .primary { font-size: 12px; }.summaryGrid { grid-template-columns: 1fr 1fr; }.summaryGrid strong { font-size: 14px; }.barChart { gap: 2px; padding-inline: 6px; }.bars i { width: 7px; }.formRow { grid-template-columns: 1fr; } }
+@media (max-width: 800px) {
+  .topbarActions { gap: 6px; }
+  .prayerStatus { min-width: 0; }
+  .prayerStatus strong { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 480px) {
+  .prayerStatus { padding: 6px; }
+  .prayerStatus .prayerIcon { display: none; }
+  .prayerStatus strong { max-width: 120px; }
+}
+@media (max-width: 800px) { .prayerEntryRow { grid-template-columns: 1fr; }.prayerOptions { grid-template-columns: repeat(3, 1fr); }.prayerHeader { align-items: flex-start; } }
+@media (max-width: 480px) { .prayerOptions { grid-template-columns: repeat(2, 1fr); }.prayerHeader { flex-direction: column; padding: 10px 12px; }.prayerDateLabel { width: 100%; }.prayerDateLabel input { width: 100%; }.tabList { grid-template-columns: repeat(5, 1fr); }.tab { font-size: 11px !important; } }

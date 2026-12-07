@@ -32,3 +32,19 @@ model BankAccount {
   id   Int    @id @default(autoincrement())
   name String @unique
 }
+
+model Category {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+}
+
+model PrayerRecord {
+  id        Int      @id @default(autoincrement())
+  date      DateTime @unique
+  fajr      String   @default("")
+  dhuhr     String   @default("")
+  asr       String   @default("")
+  maghrib   String   @default("")
+  isha      String   @default("")
+  createdAt DateTime @default(now())
+}

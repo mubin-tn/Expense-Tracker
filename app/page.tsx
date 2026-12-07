@@ -45,8 +45,16 @@ const categories = [
   "Cash Withdraw",
   "Cash Deposit",
   "Bank to Bank Transfer",
+  "Personal Expenses",
+  "Reserve",
+  "Personal Fooding",
   "Other Expense",
 ];
+const getLocalDateString = () => {
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+};
+
 const money = (value: number) =>
   value.toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -54,6 +62,89 @@ const money = (value: number) =>
   });
 
 const loanPeople: string[] = [];
+
+type PeriodOption = "currentMonth" | "lastMonth" | "last2Months" | "lastQuarter" | "currentQuarter" | "lastYear" | "thisYear";
+
+const periodOptions: { value: PeriodOption; label: string }[] = [
+  { value: "currentMonth", label: "Current month" },
+  { value: "lastMonth", label: "Last month" },
+  { value: "last2Months", label: "Last 2 months" },
+  { value: "lastQuarter", label: "Last quarter" },
+  { value: "currentQuarter", label: "Current quarter" },
+  { value: "lastYear", label: "Last year" },
+  { value: "thisYear", label: "This year" },
+];
+
+const getPeriodRange = (period: PeriodOption, referenceYear = new Date().getFullYear()) => {
+  const now = new Date();
+  const year = period === "thisYear" ? referenceYear : now.getFullYear();
+  const month = now.getMonth();
+
+  if (period === "lastMonth") {
+    const start = new Date(year, month - 1, 1);
+    const end = new Date(year, month, 0, 23, 59, 59, 999);
+    return { start, end, label: start.toLocaleDateString("en-US", { month: "long", year: "numeric" }) };
+  }
+  if (period === "last2Months") {
+    const start = new Date(year, month - 2, 1);
+    const end = new Date(year, month, 0, 23, 59, 59, 999);
+    return { start, end, label: "Last 2 months" };
+  }
+  if (period === "lastQuarter" || period === "currentQuarter") {
+    const currentQuarterStart = Math.floor(month / 3) * 3;
+    const quarterStartMonth = period === "currentQuarter" ? currentQuarterStart : currentQuarterStart - 3;
+    const start = new Date(year, quarterStartMonth, 1);
+    const end = period === "currentQuarter"
+      ? new Date(year, quarterStartMonth + 3, 0, 23, 59, 59, 999)
+      : new Date(year, currentQuarterStart, 0, 23, 59, 59, 999);
+    const quarter = Math.floor(start.getMonth() / 3) + 1;
+    return { start, end, label: `Q${quarter} ${start.getFullYear()}` };
+  }
+  if (period === "lastYear") {
+    return {
+      start: new Date(year - 1, 0, 1),
+      end: new Date(year - 1, 11, 31, 23, 59, 59, 999),
+      label: String(year - 1),
+    };
+  }
+
+  if (period === "currentMonth") {
+    const start = new Date(year, month, 1);
+    const end = new Date(year, month + 1, 0, 23, 59, 59, 999);
+    return { start, end, label: start.toLocaleDateString("en-US", { month: "long", year: "numeric" }) };
+  }
+
+  return {
+    start: new Date(year, 0, 1),
+    end: new Date(year, 11, 31, 23, 59, 59, 999),
+    label: String(year),
+  };
+};
+
+type PrayerStatus = "mosque" | "jamat" | "alone" | "kaja" | "no" | "na";
+
+type PrayerRecord = {
+  id: number;
+  date: string;
+  fajr: PrayerStatus | "";
+  dhuhr: PrayerStatus | "";
+  asr: PrayerStatus | "";
+  maghrib: PrayerStatus | "";
+  isha: PrayerStatus | "";
+};
+
+type PrayerPeriod = "last40" | "currentMonth" | "lastMonth" | "lastQuarter" | "currentQuarter" | "last6Months" | "lastYear" | "currentYear";
+
+const prayerPeriodOptions: { value: PrayerPeriod; label: string }[] = [
+  { value: "last40", label: "Last 40 days" },
+  { value: "currentMonth", label: "Current month" },
+  { value: "lastMonth", label: "Last month" },
+  { value: "lastQuarter", label: "Last quarter" },
+  { value: "currentQuarter", label: "Current quarter" },
+  { value: "last6Months", label: "Last 6 months" },
+  { value: "lastYear", label: "Last year" },
+  { value: "currentYear", label: "Current year" },
+];
 
 export default function Home() {
   const [expenses, setExpenses] = useState<Expense[]>(demoExpenses);
@@ -65,23 +156,37 @@ export default function Home() {
   const [newBank, setNewBank] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [selectedYear, setSelectedYear] = useState(2026);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>("thisYear");
   const [form, setForm] = useState({
     title: "",
     amount: "",
     type: "Expense",
     category: "Other Expense",
     account: "Cash",
-    date: "2026-12-03",
+    date: getLocalDateString(),
     notes: "",
     person: "",
     sourceBank: "",
     destinationBank: "",
   });
-  const [activeTab, setActiveTab] = useState<"all" | "loans" | "banks" | "transactions">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "loans" | "banks" | "transactions" | "prayers">("all");
   const [selectedBank, setSelectedBank] = useState("All Banks");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [loanPage, setLoanPage] = useState(1);
+  const [loanPageSize, setLoanPageSize] = useState(10);
+  const [bankPage, setBankPage] = useState(1);
+  const [bankPageSize, setBankPageSize] = useState(10);
+  const [prayerStatus, setPrayerStatus] = useState("Next prayer loading...");
+  const [selectedLoanPerson, setSelectedLoanPerson] = useState<string | null>(null);
+  const [selectedTransactionBank, setSelectedTransactionBank] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState(getLocalDateString());
+  const [prayerTimes, setPrayerTimes] = useState<Record<string, string> | null>(null);
+  const [prayerRecords, setPrayerRecords] = useState<PrayerRecord[]>([]);
+  const [prayerPeriod, setPrayerPeriod] = useState<PrayerPeriod>("last40");
+  const [prayerSaving, setPrayerSaving] = useState(false);
+  const [showPrayerHistory, setShowPrayerHistory] = useState(false);
 
   async function load() {
     try {
@@ -120,10 +225,116 @@ export default function Home() {
     }
   }
 
+  async function loadNextPrayer() {
+    try {
+      const today = new Date();
+      const date = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
+      const response = await fetch(
+        `https://api.aladhan.com/v1/timingsByCity/${date}?city=Dhaka&country=Bangladesh&method=3`
+      );
+      const data = await response.json();
+      const timings = data?.data?.timings as Record<string, string> | undefined;
+      if (!timings) throw new Error("Prayer times unavailable");
+
+      const nowParts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Dhaka",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(new Date());
+      const nowValues = Object.fromEntries(nowParts.map((part) => [part.type, part.value]));
+      const nowMinutes = Number(nowValues.hour) * 60 + Number(nowValues.minute);
+
+      const prayers = [
+        ["Fajr", timings.Fajr],
+        ["Dhuhr", timings.Dhuhr],
+        ["Asr", timings.Asr],
+        ["Maghrib", timings.Maghrib],
+        ["Isha", timings.Isha],
+      ] as [string, string][];
+
+      const upcoming = prayers.map(([name, time]) => {
+        const cleanTime = time.split(" ")[0];
+        const [hour, minute] = cleanTime.split(":").map(Number);
+        return { name, time: cleanTime, minutes: hour * 60 + minute };
+      }).find((prayer) => prayer.minutes > nowMinutes);
+
+      if (upcoming) {
+        const [hour, minute] = upcoming.time.split(":").map(Number);
+        const displayTime = new Intl.DateTimeFormat("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+        }).format(new Date(2000, 0, 1, hour, minute));
+        setPrayerStatus(`${upcoming.name} · ${displayTime} · Dhaka`);
+      } else {
+        setPrayerStatus("Fajr · Tomorrow · Dhaka");
+      }
+    } catch {
+      setPrayerStatus("Prayer times unavailable");
+    }
+  }
+
+  async function loadPrayerRecords() {
+    try {
+      const response = await fetch("/api/prayers");
+      const data = await response.json();
+      if (Array.isArray(data)) setPrayerRecords(data);
+    } catch {
+      /* keep local state */
+    }
+  }
+
+  async function loadPrayerTimes(dateValue: string) {
+    try {
+      const [year, month, day] = dateValue.split("-");
+      const response = await fetch(
+        `https://api.aladhan.com/v1/timingsByCity/${day}-${month}-${year}?city=Dhaka&country=Bangladesh&method=3`
+      );
+      const data = await response.json();
+      const timings = data?.data?.timings as Record<string, string> | undefined;
+      if (!timings) throw new Error("Prayer times unavailable");
+      setPrayerTimes(Object.fromEntries(["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha", "Sunrise"].map((name) => [name, timings[name]?.split(" ")[0] ?? ""])));
+    } catch {
+      setPrayerTimes(null);
+    }
+  }
+
+  async function savePrayerStatus(prayer: "fajr" | "dhuhr" | "asr" | "maghrib" | "isha", status: PrayerStatus) {
+    setPrayerSaving(true);
+    const current = prayerRecords.find((record) => record.date.slice(0, 10) === selectedDate);
+    const body = {
+      date: selectedDate,
+      fajr: prayer === "fajr" ? status : current?.fajr ?? "",
+      dhuhr: prayer === "dhuhr" ? status : current?.dhuhr ?? "",
+      asr: prayer === "asr" ? status : current?.asr ?? "",
+      maghrib: prayer === "maghrib" ? status : current?.maghrib ?? "",
+      isha: prayer === "isha" ? status : current?.isha ?? "",
+    };
+    try {
+      const response = await fetch("/api/prayers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const saved = await response.json();
+      if (saved?.id) {
+        setPrayerRecords((records) => {
+          const normalized = { ...saved, date: String(saved.date).slice(0, 10) } as PrayerRecord;
+          return [normalized, ...records.filter((record) => record.date.slice(0, 10) !== selectedDate)];
+        });
+      }
+    } finally {
+      setPrayerSaving(false);
+    }
+  }
+
   useEffect(() => {
     load();
     loadPeople();
     loadBanks();
+    loadNextPrayer();
+    loadPrayerRecords();
+    loadPrayerTimes(selectedDate);
 
     const params = new URLSearchParams(window.location.search);
     const page = Number(params.get("page"));
@@ -142,6 +353,10 @@ export default function Home() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
+  useEffect(() => {
+    loadPrayerTimes(selectedDate);
+  }, [selectedDate]);
+
   async function save(e: FormEvent) {
     e.preventDefault();
     if (form.account === "Bank" && bankAccounts.length > 0 && !form.destinationBank && !form.sourceBank) return;
@@ -158,7 +373,7 @@ export default function Home() {
       type: "Expense",
       category: "Other Expense",
       account: "Cash",
-      date: "2026-12-03",
+      date: getLocalDateString(),
       notes: "",
       person: "",
       sourceBank: "",
@@ -174,9 +389,14 @@ export default function Home() {
     setExpenses((items) => items.filter((item) => item.id !== id));
   }
 
+  const periodRange = useMemo(() => getPeriodRange(selectedPeriod), [selectedPeriod]);
   const yearExpenses = useMemo(
-    () => expenses.filter((item) => new Date(item.createdAt).getFullYear() === selectedYear),
-    [expenses, selectedYear]
+    () => expenses.filter((item) => {
+      const date = new Date(item.createdAt);
+      if (selectedPeriod === "thisYear") return date.getFullYear() === selectedYear;
+      return date >= periodRange.start && date <= periodRange.end;
+    }),
+    [expenses, selectedPeriod, selectedYear, periodRange]
   );
   const income = yearExpenses.reduce(
     (sum, item) => sum + (item.moneyIn || (["Income", "Loan Taken", "Loan Returned"].includes(item.type) ? item.amount : 0)),
@@ -211,6 +431,7 @@ export default function Home() {
     if (item.type === "Cash Deposit") return sum - item.amount;
     if (item.type === "Loan Taken" || item.type === "Income" || item.type === "Loan Returned") return item.account !== "Bank" ? sum + item.amount : sum;
     if (item.type === "Loan Repayment" || item.type === "Loan Given" || item.type === "Expense") return item.account !== "Bank" ? sum - item.amount : sum;
+    if (item.type === "Bank to Bank Transfer") return sum;
     return sum;
   }, 0);
 
@@ -272,13 +493,37 @@ export default function Home() {
 
   const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const monthData = months.map((name, index) => {
-    const rows = yearExpenses.filter((item) => new Date(item.createdAt).getMonth() === index);
+    const rows = yearExpenses.filter((item) => {
+      const date = new Date(item.createdAt);
+      return date.getFullYear() === periodRange.start.getFullYear()
+        ? date.getMonth() === index
+        : date.getFullYear() === periodRange.end.getFullYear() && date.getMonth() === index;
+    });
     return {
       name,
+      year: periodRange.start.getFullYear(),
       income: rows.reduce((sum, item) => sum + (item.moneyIn || (["Income", "Loan Taken", "Loan Returned"].includes(item.type) ? item.amount : 0)), 0),
       expense: rows.reduce((sum, item) => sum + (item.moneyOut || (["Expense", "Loan Repayment", "Loan Given"].includes(item.type) ? item.amount : 0)), 0),
     };
+  }).filter((month) => {
+    const index = months.indexOf(month.name);
+    return index >= periodRange.start.getMonth() && index <= periodRange.end.getMonth()
+      || periodRange.start.getFullYear() !== periodRange.end.getFullYear();
   });
+
+  const chartMaximum = useMemo(() => {
+    const highestValue = monthData.reduce(
+      (highest, month) => Math.max(highest, month.income, month.expense),
+      0
+    );
+    if (highestValue <= 0) return 100;
+
+    const roughStep = highestValue / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+    const normalized = roughStep / magnitude;
+    const roundedStep = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude;
+    return Math.max(roundedStep * 4, 100);
+  }, [monthData]);
 
   function openEdit(item: Expense) {
     const date = new Date(item.createdAt);
@@ -307,7 +552,7 @@ export default function Home() {
       type: "Expense",
       category: "Other Expense",
       account: "Cash",
-      date: "2026-12-03",
+      date: getLocalDateString(),
       notes: "",
       person: "",
       sourceBank: "",
@@ -373,6 +618,30 @@ export default function Home() {
   const totalPages = Math.max(1, Math.ceil(sortedTransactions.length / pageSize));
   const pagedTransactions = sortedTransactions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  const totalLoanPages = Math.max(1, Math.ceil(loanSummary.length / loanPageSize));
+  const pagedLoanSummary = loanSummary.slice((loanPage - 1) * loanPageSize, loanPage * loanPageSize);
+
+  const totalBankPages = Math.max(1, Math.ceil(bankSummary.length / bankPageSize));
+  const pagedBankSummary = bankSummary.slice((bankPage - 1) * bankPageSize, bankPage * bankPageSize);
+
+  const loanTransactions = useMemo(
+    () => [...expenses]
+      .filter((item) => ["Loan Taken", "Loan Repayment", "Loan Given", "Loan Returned"].includes(item.type))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    [expenses]
+  );
+  const loanTotalPages = Math.max(1, Math.ceil(loanTransactions.length / loanPageSize));
+  const pagedLoanTransactions = loanTransactions.slice((loanPage - 1) * loanPageSize, loanPage * loanPageSize);
+
+  const bankTransactions = useMemo(
+    () => [...expenses]
+      .filter((item) => item.account === "Bank" || ["Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"].includes(item.type))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    [expenses]
+  );
+  const bankTotalPages = Math.max(1, Math.ceil(bankTransactions.length / bankPageSize));
+  const pagedBankTransactions = bankTransactions.slice((bankPage - 1) * bankPageSize, bankPage * bankPageSize);
+
   function updatePagination(page: number, size = pageSize) {
     const safePage = Math.max(1, Math.min(page, Math.max(1, Math.ceil(sortedTransactions.length / size))));
     setCurrentPage(safePage);
@@ -384,19 +653,39 @@ export default function Home() {
     window.history.pushState({}, "", `${window.location.pathname}?${params.toString()}`);
   }
 
+  function updateLoanPagination(page: number, size = loanPageSize) {
+    const safePage = Math.max(1, Math.min(page, Math.max(1, Math.ceil(loanSummary.length / size))));
+    setLoanPage(safePage);
+    setLoanPageSize(size);
+  }
+
+  function updateBankPagination(page: number, size = bankPageSize) {
+    const safePage = Math.max(1, Math.min(page, Math.max(1, Math.ceil(bankSummary.length / size))));
+    setBankPage(safePage);
+    setBankPageSize(size);
+  }
+
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [currentPage, totalPages]);
 
   useEffect(() => {
-    if (!showForm && !showPeopleForm && !showBankForm) return;
+    if (loanPage > totalLoanPages) setLoanPage(totalLoanPages);
+  }, [loanPage, totalLoanPages]);
+
+  useEffect(() => {
+    if (bankPage > totalBankPages) setBankPage(totalBankPages);
+  }, [bankPage, totalBankPages]);
+
+  useEffect(() => {
+    if (!showForm && !showPeopleForm && !showBankForm && !selectedLoanPerson && !selectedTransactionBank && !showPrayerHistory) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [showForm, showPeopleForm, showBankForm]);
+  }, [showForm, showPeopleForm, showBankForm, selectedLoanPerson, selectedTransactionBank, showPrayerHistory]);
 
   useEffect(() => {
     if (showForm) {
@@ -420,17 +709,131 @@ export default function Home() {
     }));
   }, [form.account, bankAccounts]);
 
+  const pieColors = [
+    "#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f",
+    "#edc949", "#af7aa1", "#ff9da7", "#9c755f", "#bab0ac",
+    "#6b77a4", "#b07aa1",
+  ];
+
+  const pieChart = useMemo(() => {
+    const total = categoryTotals.reduce((sum, [, value]) => sum + value, 0);
+    if (!total) return { total: 0, gradient: "conic-gradient(#e5e9ef 0 100%)", rows: [] };
+
+    let cumulative = 0;
+    const rows = categoryTotals.map(([name, value], index) => {
+      const percentage = (value / total) * 100;
+      const start = cumulative;
+      cumulative += percentage;
+      return {
+        name,
+        value,
+        percentage,
+        color: pieColors[index % pieColors.length],
+        start,
+        end: cumulative,
+      };
+    });
+
+    const gradient = `conic-gradient(${rows.map((row) =>
+      `${row.color} ${row.start.toFixed(2)}% ${row.end.toFixed(2)}%`
+    ).join(", ")})`;
+
+    return { total, gradient, rows };
+  }, [categoryTotals]);
+
+  const filteredPrayerRecords = useMemo(() => {
+    const now = new Date();
+    const start = new Date();
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+    if (prayerPeriod === "last40") start.setDate(now.getDate() - 39);
+    if (prayerPeriod === "currentMonth") start.setTime(new Date(now.getFullYear(), now.getMonth(), 1).getTime());
+    if (prayerPeriod === "lastMonth") {
+      start.setTime(new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime());
+      end.setTime(new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999).getTime());
+    }
+    if (prayerPeriod === "lastQuarter") {
+      const quarter = Math.floor(now.getMonth() / 3) * 3;
+      start.setTime(new Date(now.getFullYear(), quarter - 3, 1).getTime());
+      end.setTime(new Date(now.getFullYear(), quarter, 0, 23, 59, 59, 999).getTime());
+    }
+    if (prayerPeriod === "currentQuarter") {
+      const quarterStartMonth = Math.floor(now.getMonth() / 3) * 3;
+      start.setTime(new Date(now.getFullYear(), quarterStartMonth, 1).getTime());
+    }
+    if (prayerPeriod === "last6Months") start.setTime(new Date(now.getFullYear(), now.getMonth() - 5, 1).getTime());
+    if (prayerPeriod === "lastYear") {
+      start.setTime(new Date(now.getFullYear() - 1, 0, 1).getTime());
+      end.setTime(new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59, 999).getTime());
+    }
+    if (prayerPeriod === "currentYear") start.setTime(new Date(now.getFullYear(), 0, 1).getTime());
+
+    return [...prayerRecords]
+      .filter((record) => {
+        const date = new Date(`${record.date.slice(0, 10)}T12:00:00`);
+        return date >= start && date <= end;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [prayerRecords, prayerPeriod]);
+
+  const selectedPrayerRecord = prayerRecords.find((record) => record.date.slice(0, 10) === selectedDate);
+
+  const selectedBankTransactions = useMemo(
+    () => selectedTransactionBank
+      ? expenses
+          .filter((item) => item.destinationBank === selectedTransactionBank || item.sourceBank === selectedTransactionBank || (item.account === "Bank" && !item.destinationBank && !item.sourceBank))
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      : [],
+    [expenses, selectedTransactionBank]
+  );
+
+  const selectedLoanTransactions = useMemo(
+    () => selectedLoanPerson
+      ? expenses
+          .filter((item) => ["Loan Taken", "Loan Repayment", "Loan Given", "Loan Returned"].includes(item.type))
+          .filter((item) => (item.person || item.title || "Unknown") === selectedLoanPerson)
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      : [],
+    [expenses, selectedLoanPerson]
+  );
+
+  const formatPrayerTime = (time: string) => {
+    const [hour, minute] = time.split(":").map(Number);
+    if (!Number.isFinite(hour) || !Number.isFinite(minute)) return time;
+    return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" })
+      .format(new Date(2000, 0, 1, hour, minute));
+  };
+
+  const prayerStatusLabel = (status?: PrayerStatus | "") => ({
+    mosque: "Mosjid",
+    jamat: "Jamat",
+    alone: "Alone",
+    kaja: "Kaja",
+    no: "No",
+    na: "N/A",
+    "": "—",
+  }[status ?? ""]);
+
   return (
     <main className="dashboard">
       <header className="topbar">
         <div>
           <span className="brandMark">ET</span>
           <div>
-            <strong>**Expense Tracker**</strong>
+            <strong>Expense Tracker</strong>
             <small>Personal finance dashboard</small>
           </div>
         </div>
         <div className="topbarActions">
+          {activeTab === "all" && (
+            <div className="prayerStatus" title="Next prayer time in Dhaka">
+              <span className="prayerIcon" aria-hidden="true">☾</span>
+              <div>
+                <small>Next prayer</small>
+                <strong>{prayerStatus}</strong>
+              </div>
+            </div>
+          )}
           <button className="primary" onClick={openAdd}>+ Add transaction</button>
         </div>
       </header>
@@ -441,40 +844,43 @@ export default function Home() {
           <button type="button" className={activeTab === "loans" ? "tab active" : "tab"} onClick={() => setActiveTab("loans")}>Loan Summary</button>
           <button type="button" className={activeTab === "banks" ? "tab active" : "tab"} onClick={() => setActiveTab("banks")}>Banks Summary</button>
           <button type="button" className={activeTab === "transactions" ? "tab active" : "tab"} onClick={() => setActiveTab("transactions")}>Transactions</button>
+          <button type="button" className={activeTab === "prayers" ? "tab active" : "tab"} onClick={() => setActiveTab("prayers")}>Prayers</button>
         </div>
       </nav>
 
-      <section className="summaryCard">
-        <div className="summaryTitle">
-          Summary <span>All time</span>
-        </div>
-        <div className="summaryGrid">
-          <div>
-            <span>Bank balance</span>
-            <strong>{money(0 + bank)}</strong>
+      {activeTab === "all" && (
+        <section className="summaryCard">
+          <div className="summaryTitle">
+            Summary <span>All time</span>
           </div>
-          <div>
-            <span>Cash in hand</span>
-            <strong>{money(0 + cash)}</strong>
+          <div className="summaryGrid">
+            <div>
+              <span>Bank balance</span>
+              <strong>{money(0 + bank)}</strong>
+            </div>
+            <div>
+              <span>Cash in hand</span>
+              <strong>{money(0 + cash)}</strong>
+            </div>
+            <div>
+              <span>Total money</span>
+              <strong>{money(0 + bank + cash)}</strong>
+            </div>
+            <div>
+              <span>Loans still owed</span>
+              <strong>{money(loansStillOwed)}</strong>
+            </div>
+            <div>
+              <span>Loans owed to me</span>
+              <strong>{money(loansOwedToMe)}</strong>
+            </div>
+            <div className="net">
+              <span>Net worth</span>
+              <strong>{money(0 + bank + cash - loansStillOwed + loansOwedToMe)}</strong>
+            </div>
           </div>
-          <div>
-            <span>Total money</span>
-            <strong>{money(0 + bank + cash)}</strong>
-          </div>
-          <div>
-            <span>Loans still owed</span>
-            <strong>{money(loansStillOwed)}</strong>
-          </div>
-          <div>
-            <span>Loans owed to me</span>
-            <strong>{money(loansOwedToMe)}</strong>
-          </div>
-          <div className="net">
-            <span>Net worth</span>
-            <strong>{money(0 + bank + cash - loansStillOwed + loansOwedToMe)}</strong>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {activeTab === "loans" && (
         <section className="panel loansSummaryPanel">
@@ -495,9 +901,9 @@ export default function Home() {
           </div>
           <div className="tableWrap">
             <table>
-              <thead><tr><th>Person</th><th>Loan Taken</th><th>Repaid</th><th>I Owe</th><th>Loan Given</th><th>Returned to Me</th><th>Owed to Me</th><th>Status</th></tr></thead>
+              <thead><tr><th>Person</th><th>Loan Taken</th><th>Repaid</th><th>I Owe</th><th>Loan Given</th><th>Returned to Me</th><th>Owed to Me</th><th>Status</th><th>View transactions</th></tr></thead>
               <tbody>
-                {loanSummary.map((row) => (
+                {pagedLoanSummary.map((row) => (
                   <tr key={row.name}>
                     <td><strong>{row.name}</strong></td>
                     <td>{money(row.taken)}</td>
@@ -507,11 +913,35 @@ export default function Home() {
                     <td>{money(row.returned)}</td>
                     <td className="moneyIn">{row.owedToMe > 0 ? money(row.owedToMe) : "-"}</td>
                     <td>{row.owedByMe > 0 && row.owedToMe > 0 ? "Both" : row.owedByMe > 0 ? "I owe" : row.owedToMe > 0 ? "Owes me" : "Settled"}</td>
+                    <td><button type="button" className="viewTransactionsButton" onClick={() => setSelectedLoanPerson(row.name)}>View transactions</button></td>
                   </tr>
                 ))}
-                {!loanSummary.length && <tr><td colSpan={8} className="emptyLoanSummary">No loan transactions yet</td></tr>}
+                {!loanSummary.length && <tr><td colSpan={9} className="emptyLoanSummary">No loan transactions yet</td></tr>}
               </tbody>
             </table>
+          </div>
+          <div className="pagination">
+            <label>
+              Rows per page
+              <select value={loanPageSize} onChange={(e) => updateLoanPagination(1, Number(e.target.value))}>
+                {[10, 25, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
+              </select>
+            </label>
+            <span>{pagedLoanSummary.length ? (loanPage - 1) * loanPageSize + 1 : 0}-{Math.min(loanPage * loanPageSize, pagedLoanSummary.length)} of {pagedLoanSummary.length}</span>
+            <button
+              className="prevPage"
+              onClick={() => updateLoanPagination(loanPage - 1)}
+              disabled={loanPage === 1}
+            >
+              ◀️ Previous
+            </button>
+            <button
+              className="nextPage"
+              onClick={() => updateLoanPagination(loanPage + 1)}
+              disabled={loanPage === totalLoanPages}
+            >
+              Next ▶️
+            </button>
           </div>
         </section>
       )}
@@ -520,18 +950,32 @@ export default function Home() {
         <>
           <section className="controls">
             <label>
-              Year to show
-              <input
-                type="number"
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(Number(e.target.value))}
-              />
+              View period
+              <select
+                value={selectedPeriod}
+                onChange={(e) => setSelectedPeriod(e.target.value as PeriodOption)}
+              >
+                {periodOptions.map((period) => (
+                  <option key={period.value} value={period.value}>{period.label}</option>
+                ))}
+              </select>
             </label>
+            {selectedPeriod === "thisYear" && (
+              <label>
+                Year to show
+                <input
+                  type="number"
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                />
+              </label>
+            )}
+            <span className="periodLabel">{periodRange.label}</span>
           </section>
 
           <section className="middleGrid">
             <div className="panel monthlyPanel">
-              <h2>Month by month</h2>
+              <h2>Month by month <span>({periodRange.label})</span></h2>
               <div className="tableWrap">
                 <table>
                   <thead>
@@ -546,7 +990,7 @@ export default function Home() {
                     {monthData.map((month) => (
                       <tr key={month.name}>
                         <td>
-                          {month.name} {selectedYear}
+                          {month.name} {month.year}
                         </td>
                         <td>{month.income ? money(month.income) : "-"}</td>
                         <td>{month.expense ? money(month.expense) : "-"}</td>
@@ -561,7 +1005,7 @@ export default function Home() {
             </div>
             <div className="panel categoryPanel">
               <h2>
-                Spending by category <span>(selected year)</span>
+                Spending by category <span>({periodRange.label})</span>
               </h2>
               <div className="categoryList">
                 {categoryTotals.length ? (
@@ -586,11 +1030,11 @@ export default function Home() {
                   <div className="bars">
                     <i
                       className="incomeBar"
-                      style={{ height: `${Math.max(3, (month.income / 80000) * 100)}%` }}
+                      style={{ height: `${Math.min(100, Math.max(3, (month.income / chartMaximum) * 100))}%` }}
                     />
                     <i
                       className="expenseBar"
-                      style={{ height: `${Math.max(3, (month.expense / 80000) * 100)}%` }}
+                      style={{ height: `${Math.min(100, Math.max(3, (month.expense / chartMaximum) * 100))}%` }}
                     />
                   </div>
                   <span>{month.name.slice(0, 3)}</span>
@@ -600,6 +1044,37 @@ export default function Home() {
             <div className="legend">
               <i />Income <i />Expenses
             </div>
+          </section>
+
+          <section className="chartCard pieChartCard panel">
+            <h2>Expense distribution <span>({periodRange.label})</span></h2>
+            {pieChart.total > 0 ? (
+              <div className="pieChartContent">
+                <div
+                  className="pieChart"
+                  style={{ background: pieChart.gradient }}
+                  role="img"
+                  aria-label="Pie chart of expenses by category"
+                >
+                  <div className="pieChartCenter">
+                    <strong>{money(pieChart.total)}</strong>
+                    <span>Total expenses</span>
+                  </div>
+                </div>
+                <div className="pieLegend">
+                  {pieChart.rows.map((row) => (
+                    <div className="pieLegendRow" key={row.name}>
+                      <span className="pieColor" style={{ background: row.color }} />
+                      <span className="pieName">{row.name}</span>
+                      <strong>{row.percentage.toFixed(1)}%</strong>
+                      <span className="pieValue">{money(row.value)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="pieEmpty">No expense data for this period</p>
+            )}
           </section>
         </>
       )}
@@ -1006,16 +1481,213 @@ export default function Home() {
           </div>
           <div className="tableWrap">
             <table>
-              <thead><tr><th>Bank</th><th>Money In</th><th>Money Out</th><th>Net Movement</th></tr></thead>
+              <thead><tr><th>Bank</th><th>Money In</th><th>Money Out</th><th>Net Movement</th><th>View transactions</th></tr></thead>
               <tbody>
-                {bankSummary.map((row) => (
-                  <tr key={row.name}><td><strong>{row.name}</strong></td><td className="moneyIn">{money(row.moneyIn)}</td><td className="moneyOut">{money(row.moneyOut)}</td><td>{money(row.net)}</td></tr>
+                {pagedBankSummary.map((row) => (
+                  <tr key={row.name}>
+                    <td><strong>{row.name}</strong></td>
+                    <td className="moneyIn">{money(row.moneyIn)}</td>
+                    <td className="moneyOut">{money(row.moneyOut)}</td>
+                    <td>{money(row.net)}</td>
+                    <td><button type="button" className="viewTransactionsButton" onClick={() => setSelectedTransactionBank(row.name)}>View transactions</button></td>
+                  </tr>
                 ))}
-                {!bankSummary.length && <tr><td colSpan={4} className="emptyLoanSummary">No bank accounts yet</td></tr>}
+                {!bankSummary.length && <tr><td colSpan={5} className="emptyLoanSummary">No bank accounts yet</td></tr>}
               </tbody>
             </table>
           </div>
+          <div className="pagination">
+            <label>
+              Rows per page
+              <select value={bankPageSize} onChange={(e) => updateBankPagination(1, Number(e.target.value))}>
+                {[10, 25, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
+              </select>
+            </label>
+            <span>{pagedBankSummary.length ? (bankPage - 1) * bankPageSize + 1 : 0}-{Math.min(bankPage * bankPageSize, pagedBankSummary.length)} of {pagedBankSummary.length}</span>
+            <button
+              className="prevPage"
+              onClick={() => updateBankPagination(bankPage - 1)}
+              disabled={bankPage === 1}
+            >
+              ◀️ Previous
+            </button>
+            <button
+              className="nextPage"
+              onClick={() => updateBankPagination(bankPage + 1)}
+              disabled={bankPage === totalBankPages}
+            >
+              Next ▶️
+            </button>
+          </div>
         </section>
+      )}
+
+      {selectedLoanPerson && (
+        <div className="modalBackdrop" onMouseDown={() => setSelectedLoanPerson(null)}>
+          <div className="transactionDetailModal" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="formHead">
+              <div>
+                <h2>Loan transactions</h2>
+                <p>{selectedLoanPerson}</p>
+              </div>
+              <button type="button" onClick={() => setSelectedLoanPerson(null)}>×</button>
+            </div>
+            <div className="tableWrap">
+              <table>
+                <thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Money In</th><th>Money Out</th><th>Notes</th></tr></thead>
+                <tbody>
+                  {selectedLoanTransactions.map((item) => (
+                    <tr key={item.id}>
+                      <td>{new Date(item.createdAt).toLocaleDateString("en-GB")}</td>
+                      <td>{item.title}</td>
+                      <td>{item.type}</td>
+                      <td className="moneyIn">{item.moneyIn ? money(item.moneyIn) : ""}</td>
+                      <td className="moneyOut">{item.moneyOut ? money(item.moneyOut) : ""}</td>
+                      <td>{item.notes}</td>
+                    </tr>
+                  ))}
+                  {!selectedLoanTransactions.length && <tr><td colSpan={6} className="emptyLoanSummary">No loan transactions for this person</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedTransactionBank && (
+        <div className="modalBackdrop" onMouseDown={() => setSelectedTransactionBank(null)}>
+          <div className="transactionDetailModal" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="formHead">
+              <div>
+                <h2>Bank transactions</h2>
+                <p>{selectedTransactionBank}</p>
+              </div>
+              <button type="button" onClick={() => setSelectedTransactionBank(null)}>×</button>
+            </div>
+            <div className="tableWrap">
+              <table>
+                <thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Money In</th><th>Money Out</th><th>Notes</th></tr></thead>
+                <tbody>
+                  {selectedBankTransactions.map((item) => (
+                    <tr key={item.id}>
+                      <td>{new Date(item.createdAt).toLocaleDateString("en-GB")}</td>
+                      <td>{item.title}</td>
+                      <td>{item.type}</td>
+                      <td className="moneyIn">{item.moneyIn ? money(item.moneyIn) : ""}</td>
+                      <td className="moneyOut">{item.moneyOut ? money(item.moneyOut) : ""}</td>
+                      <td>{item.notes}</td>
+                    </tr>
+                  ))}
+                  {!selectedBankTransactions.length && <tr><td colSpan={6} className="emptyLoanSummary">No transactions for this bank</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "prayers" && (
+        <section className="panel prayerPanel">
+          <div className="sectionHeader prayerHeader">
+            <div>
+              <h2>Prayer Tracker</h2>
+              <p>Prayer times from Aladhan · Dhaka, Bangladesh</p>
+            </div>
+            <div className="prayerHeaderActions">
+              <button
+                type="button"
+                className="viewTransactionsButton prayerHistoryButton"
+                onClick={() => setShowPrayerHistory(true)}
+              >
+                🕒 Prayer history
+              </button>
+              <label className="prayerDateLabel">
+                Calendar date
+                <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} />
+              </label>
+            </div>
+          </div>
+
+          <div className="prayerEntryGrid">
+            {([
+              ["fajr", "Fajr"],
+              ["dhuhr", "Dhuhr"],
+              ["asr", "Asr"],
+              ["maghrib", "Maghrib"],
+              ["isha", "Isha"],
+            ] as ["fajr" | "dhuhr" | "asr" | "maghrib" | "isha", string][]).map(([key, label]) => (
+              <div className="prayerEntryRow" key={key}>
+                <div className="prayerName">
+                  <strong>{label}</strong>
+                  <span>{prayerTimes?.[label] ? formatPrayerTime(prayerTimes[label]) : "Loading…"}</span>
+                </div>
+                <div className="prayerOptions">
+                  {([
+                    ["mosque", "Mosjid", "prayer-mosque", "green -5"],
+                    ["jamat", "Jamat", "prayer-jamat", "green -2"],
+                    ["alone", "Alone", "prayer-alone", "yellow -3"],
+                    ["kaja", "Kaja", "prayer-kaja", "pink -4"],
+                    ["no", "No", "prayer-no", "red -5"],
+                    ["na", "N/A", "prayer-na", "green -5"],
+                  ] as [PrayerStatus, string, string, string][]).map(([status, text, className]) => (
+                    <label className={`prayerOption ${className}`} key={status} title={text === "Mosjid" ? "-5" : text === "Jamat" ? "-2" : text === "Alone" ? "-3" : text === "Kaja" ? "-4" : text === "No" ? "-5" : "N/A"}>
+                      <input
+                        type="radio"
+                        name={key}
+                        checked={(selectedPrayerRecord?.[key] ?? "") === status}
+                        disabled={prayerSaving}
+                        onChange={() => savePrayerStatus(key, status)}
+                      />
+                      <span>{text}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+
+        </section>
+      )}
+
+      {showPrayerHistory && (
+        <div className="modalBackdrop" onMouseDown={() => setShowPrayerHistory(false)}>
+          <div className="transactionDetailModal prayerHistoryModal" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="formHead">
+              <div>
+                <h2>🕒 Prayer history</h2>
+                <p>Saved prayer records</p>
+              </div>
+              <div className="prayerModalActions">
+                <select value={prayerPeriod} onChange={(e) => setPrayerPeriod(e.target.value as PrayerPeriod)} aria-label="Prayer history period">
+                  {prayerPeriodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+                <button type="button" onClick={() => setShowPrayerHistory(false)}>×</button>
+              </div>
+            </div>
+            <div className="tableWrap">
+              <table className="prayerHistoryTable">
+                <thead>
+                  <tr><th>Date</th><th>Fajr</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                  {filteredPrayerRecords.map((record) => (
+                    <tr key={record.id}>
+                      <td>{new Date(`${record.date.slice(0, 10)}T12:00:00`).toLocaleDateString("en-GB")}</td>
+                      {["fajr", "dhuhr", "asr", "maghrib", "isha"].map((key) => (
+                        <td key={key}><span className={`prayerBadge prayer-${record[key as keyof PrayerRecord] || "empty"}`}>{prayerStatusLabel(record[key as keyof PrayerRecord] as PrayerStatus)}</span></td>
+                      ))}
+                      <td>
+                        <button type="button" className="edit" onClick={() => { setSelectedDate(record.date.slice(0, 10)); setShowPrayerHistory(false); }}>Edit</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!filteredPrayerRecords.length && <tr><td colSpan={7} className="prayerEmpty">No prayer records in this period</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );
