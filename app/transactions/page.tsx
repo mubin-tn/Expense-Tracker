@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useData } from "../components/DataProvider";
 import Pagination from "../components/Pagination";
+import type { Expense } from "../lib/types";
 import { byNewest, categories, filterByPeriod, formatDate, LOAN_TYPES, money, PAGE_SIZES, paginate } from "../lib/utils";
 
 const ALL = "All";
@@ -11,6 +12,16 @@ const ACCOUNTS = ["Cash", "Bank"];
 
 /** Known values first, then any extra values found in the data. */
 const optionsFrom = (known: string[], values: string[]) => Array.from(new Set([...known, ...values.filter(Boolean)]));
+
+/** Sums the Money In / Money Out columns of the given rows. */
+const totalsOf = (rows: Expense[]) => {
+  const moneyIn = rows.reduce((sum, item) => sum + (item.moneyIn || 0), 0);
+  const moneyOut = rows.reduce((sum, item) => sum + (item.moneyOut || 0), 0);
+  return { moneyIn, moneyOut, net: moneyIn - moneyOut };
+};
+
+const signed = (value: number) => (value > 0 ? "+" : "") + money(value);
+const netClass = (value: number) => (value > 0 ? "moneyIn" : value < 0 ? "moneyOut" : "");
 
 function readPaginationFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -59,6 +70,9 @@ export default function TransactionsPage() {
   ];
   const hasFilters = typeFilter !== ALL || categoryFilter !== ALL || accountFilter !== ALL;
   const { rows: pagedRows, totalPages } = paginate(transactions, page, pageSize);
+  const filteredTotals = useMemo(() => totalsOf(transactions), [transactions]);
+  const pageTotals = totalsOf(pagedRows);
+  const scopeLabel = hasFilters ? "filtered" : "this year";
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -110,6 +124,12 @@ export default function TransactionsPage() {
           )}
         </div>
       </div>
+      <div className="loanSummaryCards transactionTotals">
+        <div><span>Transactions ({scopeLabel})</span><strong>{transactions.length}</strong></div>
+        <div><span>Money in ({scopeLabel})</span><strong className="moneyIn">{money(filteredTotals.moneyIn)}</strong></div>
+        <div><span>Money out ({scopeLabel})</span><strong className="moneyOut">{money(filteredTotals.moneyOut)}</strong></div>
+        <div><span>Net balance ({scopeLabel})</span><strong className={netClass(filteredTotals.net)}>{signed(filteredTotals.net)}</strong></div>
+      </div>
       <div className="tableWrap">
         <table>
           <thead>
@@ -148,6 +168,24 @@ export default function TransactionsPage() {
               <tr><td colSpan={9} className="emptyLoanSummary">{hasFilters ? "No transactions match these filters" : "No transactions yet"}</td></tr>
             )}
           </tbody>
+          {transactions.length > 0 && (
+            <tfoot>
+              <tr>
+                <td colSpan={5}>This page ({pagedRows.length} rows)</td>
+                <td className="moneyIn">{money(pageTotals.moneyIn)}</td>
+                <td className="moneyOut">{money(pageTotals.moneyOut)}</td>
+                <td colSpan={2}>Net <span className={netClass(pageTotals.net)}>{signed(pageTotals.net)}</span></td>
+              </tr>
+              {totalPages > 1 && (
+                <tr>
+                  <td colSpan={5}>All pages ({transactions.length} {scopeLabel} rows)</td>
+                  <td className="moneyIn">{money(filteredTotals.moneyIn)}</td>
+                  <td className="moneyOut">{money(filteredTotals.moneyOut)}</td>
+                  <td colSpan={2}>Net <span className={netClass(filteredTotals.net)}>{signed(filteredTotals.net)}</span></td>
+                </tr>
+              )}
+            </tfoot>
+          )}
         </table>
       </div>
       <Pagination page={page} pageSize={pageSize} total={transactions.length} totalPages={totalPages} onChange={changePage} />

@@ -136,3 +136,9 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .transactionFilters { flex-wrap: wrap; justify-content: flex-end; padding-top: 8px; }
 .transactionFilters select { min-width: 130px; }
 @media (max-width: 600px) { .transactionsPanel .sectionHeader { flex-direction: column; align-items: stretch; }.transactionFilters { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 10px 10px; }.transactionFilters select { min-width: 0; width: 100%; }.transactionFilters .secondaryButton { grid-column: 1 / -1; } }
+.transactionsPanel tfoot td { font-weight: 700; background: #f7f9fc; border-top: 2px solid #dce3ec; }
+.transactionTotals { border-top: 1px solid #dce3ec; }
+.prayerDateNav { display: flex; align-items: stretch; gap: 4px; }
+.prayerDateNav input { flex: 1; min-width: 0; }
+.prayerDateNav button { border: 1px solid #ccd5e1; border-radius: 6px; background: white; color: #214f91; width: 34px; font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; }
+.prayerDateNav button:hover { background: #eef3fa; border-color: #214f91; }

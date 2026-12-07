@@ -74,6 +74,12 @@ function prayerPeriodRange(period: PrayerPeriod) {
 
 const dayOf = (record: PrayerRecord) => record.date.slice(0, 10);
 
+/** Moves a YYYY-MM-DD date by the given number of days. */
+const shiftDate = (value: string, days: number) => {
+  const [year, month, day] = value.split("-").map(Number);
+  return getLocalDateString(new Date(year, month - 1, day + days));
+};
+
 const formatPrayerTime = (time: string) => {
   const [hour, minute] = time.split(":").map(Number);
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return time;
@@ -157,10 +163,19 @@ export default function PrayersPage() {
             <button type="button" className="viewTransactionsButton prayerHistoryButton" onClick={() => setShowHistory(true)}>
               🕒 Prayer history
             </button>
-            <label className="prayerDateLabel">
-              Calendar date
-              <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} />
-            </label>
+            <div className="prayerDateLabel">
+              <label htmlFor="prayerDate">Calendar date</label>
+              <div className="prayerDateNav">
+                <button type="button" onClick={() => setSelectedDate((date) => shiftDate(date, -1))} aria-label="Previous day" title="Previous day">‹</button>
+                <input
+                  id="prayerDate"
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+                />
+                <button type="button" onClick={() => setSelectedDate((date) => shiftDate(date, 1))} aria-label="Next day" title="Next day">›</button>
+              </div>
+            </div>
           </div>
         </div>
 
