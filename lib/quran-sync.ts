@@ -9,6 +9,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { BENGALI_TRANSLATIONS, QURAN_ENV, quranFetch, SYNC_RESOURCES } from "./quran";
+import { BENGALI_TAFSIRS } from "@/app/lib/quran-tafsirs";
 
 type Mutation = {
   sequence: number;
@@ -43,6 +44,8 @@ export type SyncSummary = {
 
 const PER_PAGE = "100";
 const INSERT_CHUNK = 5000;
+// Tafsir rows can hold long texts, so insert fewer per statement.
+const TAFSIR_CHUNK = 500;
 const WORD_TEXT_GROUPS = ["word_by_word_translations", "word_by_word_transliterations"];
 
 /**
@@ -54,6 +57,7 @@ export const RESOURCE_FILTER = [
   `word_by_word_translations:${SYNC_RESOURCES.bengaliWordByWord}`,
   `word_by_word_transliterations:${SYNC_RESOURCES.englishTransliteration}`,
   `translations:${BENGALI_TRANSLATIONS.map((t) => t.id).join(",")}`,
+  `tafsirs:${BENGALI_TAFSIRS.map((t) => t.id).join(",")}`,
 ].join(";");
 
 // ── Mapping API records to rows ──────────────────────────────────────
@@ -98,12 +102,36 @@ const translationRow = (resourceId: number, r: SyncRecord) => ({
   text: str(r.text),
 });
 
+/** "2:5" → [2, 5], or null. */
+function parseKey(key: unknown) {
+  const match = /^(\d+):(\d+)$/.exec(str(key));
+  return match ? [Number(match[1]), Number(match[2])] : null;
+}
+
+/** A tafsir row covers verse_key, or the group_verse_key_from..to range when it explains several ayahs. */
+const tafsirRow = (resourceId: number, r: SyncRecord) => {
+  const own = parseKey(r.verse_key) ?? [Number(r.chapter_id), Number(r.verse_number)];
+  const from = parseKey(r.group_verse_key_from);
+  const to = parseKey(r.group_verse_key_to);
+  // Ranges stay inside one surah; anything else is treated as a single-ayah row.
+  const ranged = from && to && from[0] === own[0] && to[0] === own[0] && from[1] <= to[1];
+  return {
+    resourceId,
+    id: r.id,
+    verseKey: `${own[0]}:${own[1]}`,
+    chapterId: own[0],
+    fromVerse: ranged ? from[1] : own[1],
+    toVerse: ranged ? to[1] : own[1],
+    text: str(r.text),
+  };
+};
+
 // ── Applying changes ────────────────────────────────────────────────
 
 type Tx = Prisma.TransactionClient;
 
-async function insertChunks<T>(rows: T[], insert: (chunk: T[]) => Promise<unknown>) {
-  for (let i = 0; i < rows.length; i += INSERT_CHUNK) await insert(rows.slice(i, i + INSERT_CHUNK));
+async function insertChunks<T>(rows: T[], insert: (chunk: T[]) => Promise<unknown>, size = INSERT_CHUNK) {
+  for (let i = 0; i < rows.length; i += size) await insert(rows.slice(i, i + size));
 }
 
 async function deleteResource(tx: Tx, group: string, resourceId: number) {
@@ -115,6 +143,8 @@ async function deleteResource(tx: Tx, group: string, resourceId: number) {
     await tx.quranWordText.deleteMany({ where: { resourceGroup: group, resourceId } });
   } else if (group === "translations") {
     await tx.quranTranslation.deleteMany({ where: { resourceId } });
+  } else if (group === "tafsirs") {
+    await tx.quranTafsirEntry.deleteMany({ where: { resourceId } });
   }
 }
 
@@ -132,6 +162,9 @@ async function replaceResource(group: string, resourceId: number, records: SyncR
       await insertChunks(records.map((r) => wordTextRow(group, resourceId, r)), (data) => tx.quranWordText.createMany({ data }));
     } else if (group === "translations") {
       await insertChunks(records.map((r) => translationRow(resourceId, r)), (data) => tx.quranTranslation.createMany({ data }));
+    } else if (group === "tafsirs") {
+      const rows = records.map((r) => tafsirRow(resourceId, r));
+      await insertChunks(rows, (data) => tx.quranTafsirEntry.createMany({ data }), TAFSIR_CHUNK);
     }
   }, { timeout: 280_000, maxWait: 20_000 });
 }
@@ -168,6 +201,13 @@ async function applyRowChange(m: Mutation) {
       const row = translationRow(m.resource_id, r);
       await prisma.quranTranslation.upsert({ where: { resourceId_id: key }, create: row, update: row });
     }
+  } else if (m.resource_group === "tafsirs") {
+    const key = { resourceId: m.resource_id, id };
+    if (remove) await prisma.quranTafsirEntry.deleteMany({ where: key });
+    else {
+      const row = tafsirRow(m.resource_id, r);
+      await prisma.quranTafsirEntry.upsert({ where: { resourceId_id: key }, create: row, update: row });
+    }
   }
 }
 
@@ -183,6 +223,7 @@ async function clearAllContent() {
     prisma.quranChapter.deleteMany(),
     prisma.quranWordText.deleteMany(),
     prisma.quranTranslation.deleteMany(),
+    prisma.quranTafsirEntry.deleteMany(),
   ]);
 }
 

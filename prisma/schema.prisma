@@ -196,6 +196,22 @@ model QuranTranslation {
   @@index([resourceId, verseKey])
 }
 
+/// Tafsir rows from the tafsirs sync group. One row can explain a range of
+/// ayahs (fromVerse..toVerse in one surah); some rows in a range have empty text.
+
+model QuranTafsirEntry {
+  resourceId Int
+  id         Int
+  verseKey   String
+  chapterId  Int
+  fromVerse  Int
+  toVerse    Int
+  text       String
+
+  @@id([resourceId, id])
+  @@index([resourceId, chapterId, fromVerse])
+}
+
 model QuranSyncState {
   /// "production" or "prelive"
   id           String    @id

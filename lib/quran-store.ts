@@ -95,3 +95,23 @@ export async function versesFromDb(chapter: number, page: number, translationId:
     totalVerses: total,
   };
 }
+
+/**
+ * Synced tafsir for one ayah, or null when this tafsir has no stored row for it
+ * (not synced in this environment, or a gap): the caller then reads the live API.
+ */
+export async function tafsirFromDb(tafsirId: number, chapter: number, verse: number) {
+  const row = await prisma.quranTafsirEntry.findFirst({
+    where: {
+      resourceId: tafsirId,
+      chapterId: chapter,
+      fromVerse: { lte: verse },
+      toVerse: { gte: verse },
+      text: { not: "" },
+    },
+    orderBy: { id: "asc" },
+  });
+  if (!row) return null;
+  const verses = Array.from({ length: row.toVerse - row.fromVerse + 1 }, (_, i) => `${chapter}:${row.fromVerse + i}`);
+  return { verses, text: row.text };
+}
