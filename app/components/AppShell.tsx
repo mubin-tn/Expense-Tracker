@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import DataProvider, { useData } from "./DataProvider";
+import { LogoutIcon } from "./Icons";
 
 const tabs = [
   { href: "/", label: "Balance Summary" },
@@ -128,7 +129,9 @@ function UserMenu() {
   return (
     <div className="userMenu">
       <span className="userName" title={session.user.email}>{session.user.name}</span>
-      <button type="button" className="logoutButton" onClick={logOut} disabled={busy}>Log out</button>
+      <button type="button" className="logoutButton" onClick={logOut} disabled={busy} aria-label="Log out" title="Log out">
+        <LogoutIcon />
+      </button>
     </div>
   );
 }

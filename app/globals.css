@@ -343,3 +343,10 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .suggestList li { padding: 8px 10px; border-radius: 5px; color: #34435a; font-size: 14px; font-weight: 400; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggestList li strong { color: #173d73; font-weight: 800; }
 .suggestList li.active { background: #eef3fa; }
+
+/* Icon-only log out button */
+.logoutButton { display: inline-grid; place-items: center; width: 32px; height: 30px; padding: 0; }
+.logoutButton svg { display: block; }
+.logoutButton:hover { background: #fdecec; }
+.logoutButton:disabled { opacity: .5; cursor: default; }
+.logoutButton { width: 32px; height: 32px; border-radius: 50%; }

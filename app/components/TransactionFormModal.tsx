@@ -42,11 +42,13 @@ type Props = {
   people: string[];
   /** Descriptions used before, most recent first. */
   descriptions: string[];
+  /** Notes used before, most recent first. */
+  notes: string[];
   onClose: () => void;
   onSaved: () => void;
 };
 
-export default function TransactionFormModal({ editing, bankAccounts, people, descriptions, onClose, onSaved }: Props) {
+export default function TransactionFormModal({ editing, bankAccounts, people, descriptions, notes, onClose, onSaved }: Props) {
   const [form, setForm] = useState(() => (editing ? formFromExpense(editing) : emptyForm()));
   const singleBank = bankAccounts.length === 1 ? bankAccounts[0] : "";
 
@@ -146,7 +148,7 @@ export default function TransactionFormModal({ editing, bankAccounts, people, de
         </label>
         <label>
           Notes
-          <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          <SuggestInput value={form.notes} onChange={(text) => setForm((current) => ({ ...current, notes: text }))} suggestions={notes} />
         </label>
         {LOAN_TYPES.includes(form.type) && (
           <label>

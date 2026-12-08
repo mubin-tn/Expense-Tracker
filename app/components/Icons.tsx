@@ -44,3 +44,13 @@ export function DeleteIcon({ size = 16 }: IconProps) {
     </svg>
   );
 }
+
+/** Power symbol: log out. */
+export function LogoutIcon({ size = 16 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="M12 3v9" />
+      <path d="M6.4 6.4a8 8 0 1 0 11.2 0" />
+    </svg>
+  );
+}
