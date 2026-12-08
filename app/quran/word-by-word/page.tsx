@@ -1,11 +1,14 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { BENGALI_TAFSIRS } from "../../lib/quran-tafsirs";
+import TafsirPanel from "../TafsirPanel";
 import { useQuran } from "../QuranProvider";
 import { arabicNumber, banglaNumber, BoldToggle, FontSizeControl, QuranCredit, QuranSettings, ScriptPicker, scriptClass, SurahPicker, SurahTitle, textFor, useSwipe, VersesFooter } from "../QuranParts";
 
 export default function WordByWordPage() {
   const { translations, settings, update, verses } = useQuran();
+  const [tafsirKey, setTafsirKey] = useState<string | null>(null);
   // Swipe sideways to change surah.
   const versesRef = useRef<HTMLDivElement>(null);
   useSwipe(
@@ -32,6 +35,12 @@ export default function WordByWordPage() {
             {translations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
+        <label>
+          তাফসীর
+          <select value={settings.tafsir} onChange={(e) => update({ tafsir: Number(e.target.value) })}>
+            {BENGALI_TAFSIRS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </label>
         <FontSizeControl value={settings.wordFontSize} onChange={(size) => update({ wordFontSize: size })} />
         <BoldToggle value={settings.wordBold} onChange={(bold) => update({ wordBold: bold })} />
         <label className="quranSettingsCheck"><input type="checkbox" checked={settings.showWords} onChange={(e) => update({ showWords: e.target.checked })} /> শব্দে শব্দে অর্থ</label>
@@ -44,6 +53,13 @@ export default function WordByWordPage() {
       <div ref={versesRef} className={`quranVerses ${scriptClass(settings.wordScript)}${settings.wordBold ? " quranBold" : ""}`} style={{ ["--word-font" as string]: `${settings.wordFontSize}px` }}>
         {verses.map((verse) => (
           <article className="quranVerse" key={verse.key}>
+            <button
+              type="button"
+              className={tafsirKey === verse.key ? "tafsirBar active" : "tafsirBar"}
+              onClick={() => setTafsirKey(verse.key)}
+              aria-label={`তাফসীর দেখুন ${verse.key}`}
+              title="তাফসীর দেখুন"
+            />
             <div className="quranVerseKey">{verse.key}</div>
             {settings.showWords ? (
               <div className="quranWords" dir="rtl">
@@ -72,6 +88,8 @@ export default function WordByWordPage() {
           </article>
         ))}
       </div>
+
+      {tafsirKey && <TafsirPanel verseKey={tafsirKey} onChange={setTafsirKey} onClose={() => setTafsirKey(null)} />}
 
       <VersesFooter />
       <QuranCredit showTranslation />

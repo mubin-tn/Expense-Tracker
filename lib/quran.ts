@@ -23,7 +23,7 @@ const ENVIRONMENTS = {
   },
 };
 const PUBLIC_FALLBACK = "https://api.quran.com/api/v4";
-const DEFAULT_SCOPE = "content.quran.read content.translations.read content.sync.read";
+const DEFAULT_SCOPE = "content.quran.read content.translations.read content.tafsirs.read content.sync.read";
 /** Terms allow caching API responses for at most 1 week. */
 const CACHE_SECONDS = 60 * 60 * 24;
 

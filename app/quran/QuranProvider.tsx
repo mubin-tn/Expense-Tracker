@@ -8,6 +8,8 @@ const STORAGE_KEY = "quran-settings";
 export type QuranSettings = {
   surah: number;
   translation: number;
+  /** Bangla tafsir shown from the ayah's left bar (শব্দে শব্দে). */
+  tafsir: number;
   // শব্দে শব্দে
   showWords: boolean;
   showTranslation: boolean;
@@ -28,6 +30,7 @@ export type QuranSettings = {
 const defaultSettings: QuranSettings = {
   surah: 1,
   translation: 161,
+  tafsir: 165,
   showWords: true,
   showTranslation: true,
   showTransliteration: false,
