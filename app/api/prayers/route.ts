@@ -2,6 +2,21 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 
+const RECITATIONS = ["yasin", "rahman", "waqiah", "mulk", "others", "no", "na"];
+
+/**
+ * Recitation list from the request: undefined when left out (keep what is saved),
+ * null when invalid. "No" / "N/A" must be the only value.
+ */
+function parseRecitation(value: unknown): string[] | null | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.some((key) => !RECITATIONS.includes(key))) return null;
+  const picked = RECITATIONS.filter((key) => value.includes(key));
+  const none = picked.filter((key) => key === "no" || key === "na");
+  if (none.length && picked.length > 1) return null;
+  return picked;
+}
+
 export async function GET(req: Request) {
   const userId = await requireUser();
   if (userId instanceof NextResponse) return userId;
@@ -39,6 +54,10 @@ export async function POST(req: Request) {
     }
 
     const date = new Date(`${dateParam}T12:00:00`);
+    const recitation = parseRecitation(body.recitation);
+    if (recitation === null) {
+      return NextResponse.json({ error: "No or N/A can't be combined with other recitations" }, { status: 400 });
+    }
     const record = await prisma.prayerRecord.upsert({
       where: { userId_date: { userId, date } },
       update: {
@@ -47,6 +66,7 @@ export async function POST(req: Request) {
         asr: String(body.asr ?? ""),
         maghrib: String(body.maghrib ?? ""),
         isha: String(body.isha ?? ""),
+        ...(recitation && { recitation }),
       },
       create: {
         date,
@@ -56,6 +76,7 @@ export async function POST(req: Request) {
         asr: String(body.asr ?? ""),
         maghrib: String(body.maghrib ?? ""),
         isha: String(body.isha ?? ""),
+        recitation: recitation ?? [],
       },
     });
 

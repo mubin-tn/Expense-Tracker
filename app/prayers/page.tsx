@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Modal, { stopPropagation } from "../components/Modal";
-import type { PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus } from "../lib/types";
+import type { PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus, RecitationKey } from "../lib/types";
 import { getLocalDateString } from "../lib/utils";
 import { EditIcon } from "../components/Icons";
 
@@ -33,6 +33,37 @@ const statusLabels: Record<PrayerStatus | "", string> = {
   na: "N/A",
   "": "—",
 };
+
+// Quran recitation: several surahs can be ticked; "No" and "N/A" stand alone.
+const recitationOptions: [RecitationKey, string, string][] = [
+  ["yasin", "Ya-Sin", "recite-done"],
+  ["rahman", "Ar-Rahman", "recite-done"],
+  ["waqiah", "Al-Waqi'ah", "recite-done"],
+  ["mulk", "Mulk", "recite-done"],
+  ["others", "Others", "recite-done"],
+  ["no", "No", "prayer-no"],
+  ["na", "N/A", "prayer-na"],
+];
+const recitationLabels = Object.fromEntries(recitationOptions.map(([key, label]) => [key, label])) as Record<RecitationKey, string>;
+
+const isNoneOption = (key: RecitationKey) => key === "no" || key === "na";
+
+/**
+ * "No" / "N/A" can't be combined with anything: once one is ticked every other
+ * box is disabled, and once any surah is ticked "No" and "N/A" are disabled.
+ * Untick to choose differently.
+ */
+function recitationLocked(current: RecitationKey[], key: RecitationKey) {
+  if (current.includes(key) || current.length === 0) return false;
+  if (current.some(isNoneOption)) return true; // No or N/A chosen: lock everything else
+  return isNoneOption(key); // a surah chosen: lock No and N/A
+}
+
+function toggleRecitation(current: RecitationKey[], key: RecitationKey, checked: boolean): RecitationKey[] {
+  if (!checked) return current.filter((item) => item !== key);
+  if (recitationLocked(current, key)) return current;
+  return [...current, key];
+}
 
 const prayerPeriodOptions: { value: PrayerPeriod; label: string }[] = [
   { value: "last40", label: "Last 40 days" },
@@ -119,12 +150,16 @@ export default function PrayersPage() {
 
   const selectedRecord = records.find((record) => dayOf(record) === selectedDate);
 
-  async function saveStatus(prayer: PrayerKey, status: PrayerStatus) {
+  const recitation = selectedRecord?.recitation ?? [];
+
+  /** Saves the selected day with the given change (prayer status or recitation). */
+  async function saveDay(changes: Partial<Record<PrayerKey, PrayerStatus>> & { recitation?: RecitationKey[] }) {
     setSaving(true);
     const body = {
       date: selectedDate,
       ...Object.fromEntries(prayers.map(([key]) => [key, selectedRecord?.[key] ?? ""])),
-      [prayer]: status,
+      recitation,
+      ...changes,
     };
     try {
       const response = await fetch("/api/prayers", {
@@ -195,7 +230,7 @@ export default function PrayersPage() {
                       name={key}
                       checked={(selectedRecord?.[key] ?? "") === status}
                       disabled={saving}
-                      onChange={() => saveStatus(key, status)}
+                      onChange={() => saveDay({ [key]: status })}
                     />
                     <span>{text}</span>
                   </label>
@@ -203,6 +238,32 @@ export default function PrayersPage() {
               </div>
             </div>
           ))}
+          <div className="prayerEntryRow reciteRow">
+            <div className="prayerName">
+              <strong>Recite Quran</strong>
+              <span>{recitation.some(isNoneOption) ? "Untick to choose surahs" : "Tick all you read"}</span>
+            </div>
+            <div className="prayerOptions reciteOptions">
+              {recitationOptions.map(([key, text, className]) => {
+                const locked = recitationLocked(recitation, key);
+                return (
+                <label
+                  className={`prayerOption ${className}${locked ? " prayerOptionLocked" : ""}`}
+                  key={key}
+                  title={locked ? (isNoneOption(key) ? "Untick the surahs to choose this" : "Untick No / N/A to choose this") : undefined}
+                >
+                  <input
+                    type="checkbox"
+                    checked={recitation.includes(key)}
+                    disabled={saving || locked}
+                    onChange={(e) => saveDay({ recitation: toggleRecitation(recitation, key, e.target.checked) })}
+                  />
+                  <span>{text}</span>
+                </label>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -224,7 +285,7 @@ export default function PrayersPage() {
             <div className="tableWrap">
               <table className="prayerHistoryTable">
                 <thead>
-                  <tr><th>Date</th><th>Fajr</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th><th>Action</th></tr>
+                  <tr><th>Date</th><th>Fajr</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th><th>Quran</th><th>Action</th></tr>
                 </thead>
                 <tbody>
                   {filteredRecords.map((record) => (
@@ -234,11 +295,22 @@ export default function PrayersPage() {
                         <td key={key}><span className={`prayerBadge prayer-${record[key] || "empty"}`}>{statusLabels[record[key]]}</span></td>
                       ))}
                       <td>
+                        {record.recitation?.length ? (
+                          <span className="reciteBadges">
+                            {record.recitation.map((key) => (
+                              <span key={key} className={`prayerBadge ${key === "no" ? "prayer-no" : key === "na" ? "prayer-na" : "recite-done"}`}>{recitationLabels[key] ?? key}</span>
+                            ))}
+                          </span>
+                        ) : (
+                          <span className="prayerBadge prayer-empty">—</span>
+                        )}
+                      </td>
+                      <td>
                         <button type="button" className="edit" onClick={() => { setSelectedDate(dayOf(record)); setShowHistory(false); }} aria-label="Edit this day" title="Edit"><EditIcon /></button>
                       </td>
                     </tr>
                   ))}
-                  {!filteredRecords.length && <tr><td colSpan={7} className="prayerEmpty">No prayer records in this period</td></tr>}
+                  {!filteredRecords.length && <tr><td colSpan={8} className="prayerEmpty">No prayer records in this period</td></tr>}
                 </tbody>
               </table>
             </div>

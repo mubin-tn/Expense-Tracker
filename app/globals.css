@@ -324,3 +324,15 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .dangerButton { border: 0; border-radius: 7px; background: #c62828; color: white; padding: 10px 16px; font-weight: 700; cursor: pointer; }
 .dangerButton:hover { background: #a31515; }
 .confirmActions button:disabled { opacity: .6; cursor: default; }
+
+/* Recite Quran row (checkboxes, several can be ticked) */
+.reciteOptions { grid-template-columns: repeat(7, minmax(70px, 1fr)); }
+.prayerOption:has(input:checked).recite-done { background: #a8d7b5; color: #155a36; border-color: #6dbb85; }
+.prayerBadge.recite-done { background: #dcefe3; color: #1f6c42; }
+.reciteBadges { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.reciteBadges .prayerBadge { min-width: 0; }
+.prayerHistoryTable { min-width: 900px; }
+@media (max-width: 800px) { .reciteOptions { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 480px) { .reciteOptions { grid-template-columns: repeat(2, 1fr); } }
+.prayerOptionLocked { opacity: .4; cursor: not-allowed; background: #f3f5f8; }
+.prayerOptionLocked input { cursor: not-allowed; }

@@ -20,9 +20,13 @@ export type PrayerKey = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
 
 export type PrayerStatus = "mosque" | "jamat" | "alone" | "kaja" | "no" | "na";
 
+/** Quran recited on a day. "no" and "na" are used on their own. */
+export type RecitationKey = "yasin" | "rahman" | "waqiah" | "mulk" | "others" | "no" | "na";
+
 export type PrayerRecord = {
   id: number;
   date: string;
+  recitation?: RecitationKey[];
 } & Record<PrayerKey, PrayerStatus | "">;
 
 export type PrayerPeriod = "last40" | "currentMonth" | "lastMonth" | "lastQuarter" | "currentQuarter" | "last6Months" | "lastYear" | "currentYear";
