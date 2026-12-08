@@ -12,7 +12,10 @@ export type QuranWord = {
   id: number;
   /** "word" for a real word, "end" for the ayah-number marker */
   type: string;
+  /** Indo-Pak Nastaleeq text */
   arabic: string;
+  /** Uthmani (QPC Hafs) text; empty if unavailable */
+  uthmani: string;
   bangla: string;
   transliteration: string;
 };
@@ -21,6 +24,7 @@ export type QuranVerse = {
   key: string;
   number: number;
   arabic: string;
+  uthmani: string;
   translation: string;
   words: QuranWord[];
 };
@@ -44,11 +48,17 @@ export type MushafWord = {
   id: number;
   /** "word", or "end" for the ayah-end marker (its text holds any waqf signs) */
   type: string;
+  /** Indo-Pak text (in the chosen layout's form) */
   text: string;
+  /** Uthmani (QPC Hafs) text */
+  uthmani: string;
   verseKey: string;
   verseNumber: number;
   chapter: number;
 };
+
+/** Arabic script shown: Indo-Pak Nastaleeq or Uthmani (as in the Saudi print). */
+export type QuranScript = "indopak" | "uthmani";
 
 export type MushafLine = { number: number; words: MushafWord[] };
 

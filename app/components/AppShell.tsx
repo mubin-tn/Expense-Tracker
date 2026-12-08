@@ -2,6 +2,7 @@
 
 import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import DataProvider, { useData } from "./DataProvider";
 
 const tabs = [
@@ -62,13 +63,16 @@ function Shell({ children }: { children: ReactNode }) {
     loadNextPrayer().then(setPrayerStatus);
   }, []);
 
+  // Prayer and Quran pages have nothing to do with money.
+  const hideAddButton = ["/prayers", "/quran"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
+
   return (
     <main className="dashboard">
       <header className="topbar">
         <div>
           <span className="brandMark">ET</span>
           <div>
-            <strong>Expense Tracker</strong>
+            <strong className="brandName">Expense Tracker</strong>
             <small>Personal finance dashboard</small>
           </div>
         </div>
@@ -82,7 +86,10 @@ function Shell({ children }: { children: ReactNode }) {
               </div>
             </div>
           )}
-          <button className="primary" onClick={openAdd}>+ Add transaction</button>
+          <div className="accountActions">
+            <UserMenu />
+            {!hideAddButton && <button className="primary" onClick={openAdd}>+ Add transaction</button>}
+          </div>
         </div>
       </header>
 
@@ -106,7 +113,31 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Signed-in user's name and a Log out button. */
+function UserMenu() {
+  const { data: session } = authClient.useSession();
+  const [busy, setBusy] = useState(false);
+  if (!session) return null;
+
+  async function logOut() {
+    setBusy(true);
+    await authClient.signOut();
+    window.location.href = "/sign-in";
+  }
+
+  return (
+    <div className="userMenu">
+      <span className="userName" title={session.user.email}>{session.user.name}</span>
+      <button type="button" className="logoutButton" onClick={logOut} disabled={busy}>Log out</button>
+    </div>
+  );
+}
+
 export default function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  // The sign-in page has no header, tabs or user data.
+  if (pathname === "/sign-in") return <>{children}</>;
+
   return (
     <DataProvider>
       <Shell>{children}</Shell>

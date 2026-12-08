@@ -2,6 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import Modal, { stopPropagation } from "./Modal";
+import ConfirmDialog from "./ConfirmDialog";
+import { DeleteIcon } from "./Icons";
 
 type Props = {
   className: string;
@@ -15,13 +17,16 @@ type Props = {
   removeLabel: string;
   items: string[];
   onAdd: (name: string) => Promise<void>;
-  onRemove: (name: string) => void;
+  /** Heading of the delete confirmation, e.g. "Delete this bank account?" */
+  removeTitle: string;
+  onRemove: (name: string) => Promise<void>;
   onClose: () => void;
 };
 
 /** Shared "manage lenders/borrowers" and "manage banks" dialog. */
 export default function ManageListModal(props: Props) {
   const [value, setValue] = useState("");
+  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -50,8 +55,8 @@ export default function ManageListModal(props: Props) {
               {props.items.map((item) => (
                 <li key={item}>
                   {item}
-                  <button type="button" className="delete" onClick={() => props.onRemove(item)} aria-label={props.removeLabel}>
-                    ×
+                  <button type="button" className="delete" onClick={() => setPendingRemove(item)} aria-label={`${props.removeLabel}: ${item}`} title="Delete">
+                    <DeleteIcon />
                   </button>
                 </li>
               ))}
@@ -60,6 +65,17 @@ export default function ManageListModal(props: Props) {
             <p>{props.emptyText}</p>
           )}
         </div>
+        {/* Inside the form so its clicks don't reach (and close) the manage dialog. */}
+        {pendingRemove && (
+          <ConfirmDialog
+            title={props.removeTitle}
+            onConfirm={() => props.onRemove(pendingRemove)}
+            onClose={() => setPendingRemove(null)}
+          >
+            <div className="confirmItem"><strong>{pendingRemove}</strong></div>
+            <p>It will be removed from your list. Transactions that use it are kept.</p>
+          </ConfirmDialog>
+        )}
       </form>
     </Modal>
   );

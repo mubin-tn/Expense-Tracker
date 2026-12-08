@@ -30,6 +30,7 @@ type ApiWord = {
   line_number: number;
   text?: string;
   text_indopak?: string;
+  text_qpc_hafs?: string;
 };
 type ApiVerse = { verse_key: string; verse_number: number; juz_number: number; words: ApiWord[] };
 
@@ -51,7 +52,7 @@ async function layoutGet<T>(path: string): Promise<{ data: T; layout: "indopak" 
 
 export async function getMushafPage(mushaf: MushafId, page: number): Promise<MushafPage | null> {
   const { data, layout: source } = await layoutGet<{ verses?: ApiVerse[] }>(
-    `/verses/by_page/${page}?mushaf=${mushaf}&words=true&word_fields=text_indopak,line_number&per_page=50`
+    `/verses/by_page/${page}?mushaf=${mushaf}&words=true&word_fields=text_indopak,text_qpc_hafs,line_number&per_page=50`
   );
   const verses = data.verses ?? [];
   if (!verses.length) return null;
@@ -70,6 +71,7 @@ export async function getMushafPage(mushaf: MushafId, page: number): Promise<Mus
         // Indo-Pak layouts carry their own text in `text`; otherwise `text` is a
         // glyph code, so use text_indopak.
         text: (useLayoutText ? word.text : word.text_indopak) ?? word.text ?? "",
+        uthmani: word.text_qpc_hafs ?? "",
         verseKey: verse.verse_key,
         verseNumber: verse.verse_number,
         chapter,

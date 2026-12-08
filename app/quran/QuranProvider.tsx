@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
-import type { QuranChapter, QuranIndex, QuranTranslationOption, QuranVerse, QuranVersePage } from "../lib/quran-types";
+import type { QuranChapter, QuranIndex, QuranScript, QuranTranslationOption, QuranVerse, QuranVersePage } from "../lib/quran-types";
 
 const STORAGE_KEY = "quran-settings";
 
@@ -12,12 +12,17 @@ export type QuranSettings = {
   showWords: boolean;
   showTranslation: boolean;
   showTransliteration: boolean;
+  wordFontSize: number;
+  wordScript: QuranScript;
+  wordBold: boolean;
   // হিফজ
   hifzFontSize: number;
   hifzHide: boolean;
   /** printed layout: 1 Saudi 15-line, 6 Indo-Pak 15-line, 7 Indo-Pak 16-line */
   hifzMushaf: number;
   hifzPage: number;
+  hifzScript: QuranScript;
+  hifzBold: boolean;
 };
 
 const defaultSettings: QuranSettings = {
@@ -26,10 +31,15 @@ const defaultSettings: QuranSettings = {
   showWords: true,
   showTranslation: true,
   showTransliteration: false,
+  wordFontSize: 30,
+  wordScript: "indopak",
+  wordBold: false,
   hifzFontSize: 30,
   hifzHide: false,
   hifzMushaf: 1,
   hifzPage: 1,
+  hifzScript: "indopak",
+  hifzBold: false,
 };
 
 type QuranContextValue = {

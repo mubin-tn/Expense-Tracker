@@ -98,9 +98,11 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .prayerOptions { display: grid; grid-template-columns: repeat(6, minmax(70px, 1fr)); gap: 6px; }
 .prayerOption { min-height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #ccd5e1; border-radius: 7px; background: #ffffff; color: #526176; font-size: 12px; font-weight: 800; cursor: pointer; }
 .prayerOption input { accent-color: #173d73; }
-.prayerOption:has(input:checked).prayer-mosque, .prayerOption:has(input:checked).prayer-jamat, .prayerOption:has(input:checked).prayer-na { background: #a8d7b5; color: #155a36; border-color: #6dbb85; }
+.prayerOption:has(input:checked).prayer-mosque { background: #25874c; color: #ffffff; border-color: #1b6b3b; }
+.prayerOption:has(input:checked).prayer-mosque input { accent-color: #ffffff; }
+.prayerOption:has(input:checked).prayer-jamat, .prayerOption:has(input:checked).prayer-na { background: #a8d7b5; color: #155a36; border-color: #6dbb85; }
 .prayerOption:has(input:checked).prayer-alone { background: #ffe483; color: #695300; border-color: #d7b940; }
-.prayerOption:has(input:checked).prayer-kaja { background: #efb9d1; color: #812e58; border-color: #d98daf; }
+.prayerOption:has(input:checked).prayer-kaja { background: #ddd0f7; color: #5a3a9a; border-color: #b9a3ea; }
 .prayerOption:has(input:checked).prayer-no { background: #efaaaa; color: #971d1d; border-color: #d96e6e; }
 .prayerOption:has(input:checked) { outline: 3px solid rgba(33,79,145,.18); }
 .prayerHistoryHeader { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-top: 1px solid #dde4ec; border-bottom: 1px solid #dde4ec; }
@@ -108,9 +110,10 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .prayerHistoryButton { min-height: 36px; padding: 8px 10px; white-space: nowrap; }
 .prayerHistoryTable { min-width: 760px; }.prayerHistoryTable td { text-align: center; }.prayerHistoryTable td:first-child { text-align: left; }
 .prayerBadge { display: inline-block; min-width: 64px; padding: 5px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; }
-.prayerBadge.prayer-mosque, .prayerBadge.prayer-jamat, .prayerBadge.prayer-na { background: #dcefe3; color: #1f6c42; }
+.prayerBadge.prayer-mosque { background: #25874c; color: #ffffff; }
+.prayerBadge.prayer-jamat, .prayerBadge.prayer-na { background: #dcefe3; color: #1f6c42; }
 .prayerBadge.prayer-alone { background: #fff2bf; color: #806500; }
-.prayerBadge.prayer-kaja { background: #f7dce8; color: #9b3d68; }
+.prayerBadge.prayer-kaja { background: #ece4fb; color: #6343a8; }
 .prayerBadge.prayer-no { background: #f7d9d9; color: #ad2d2d; }
 .prayerBadge.prayer-empty { background: #edf1f5; color: #8490a2; }
 .prayerEmpty { text-align: center; color: #8490a2; padding: 18px !important; }
@@ -152,7 +155,7 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .quranSurahNav { display: flex; align-items: flex-end; gap: 4px; }
 .quranSurahNav button { border: 1px solid #ccd5e1; border-radius: 5px; background: white; color: #214f91; width: 32px; height: 34px; font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; }
 .quranSurahNav button:disabled { opacity: .4; cursor: default; }
-.quranToggles { display: flex; flex-wrap: wrap; gap: 16px; padding: 8px 12px; border-top: 1px solid #dce3ec; border-bottom: 1px solid #dce3ec; background: #f7f9fc; font-size: 13px; color: #34435a; }
+.quranToggles { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 8px 12px; border-top: 1px solid #dce3ec; border-bottom: 1px solid #dce3ec; background: #f7f9fc; font-size: 13px; color: #34435a; }
 .quranToggles label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .quranSurahTitle { display: grid; justify-items: center; gap: 2px; padding: 18px 12px 8px; text-align: center; }
 .quranSurahTitle strong { font-size: 34px; line-height: 1.8; color: #173d73; font-weight: normal; }
@@ -165,16 +168,16 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .quranWords { display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: flex-start; }
 .quranWord { display: grid; justify-items: center; gap: 2px; padding: 4px 8px; border-radius: 6px; text-align: center; }
 .quranWord:hover { background: #f2f6fb; }
-.quranWord .quranArabic { font-size: 30px; line-height: 2.1; color: #173d73; }
+.quranWord .quranArabic { font-size: var(--word-font, 30px); line-height: 2.1; color: #173d73; }
 .quranWord small { max-width: 130px; color: #34435a; font-size: 13px; line-height: 1.35; }
 .quranWord .quranTranslit { color: #8a96a8; font-style: italic; font-size: 12px; }
 .quranAyahEnd { display: inline-grid; place-items: center; align-self: center; min-width: 34px; height: 34px; margin: 0 4px; border: 2px solid #b9c9de; border-radius: 50%; color: #214f91; font-size: 15px; font-weight: 700; font-family: system-ui, sans-serif; }
-.quranVerseText { margin: 0; font-size: 30px; line-height: 2.3; color: #173d73; text-align: right; }
+.quranVerseText { margin: 0; font-size: var(--word-font, 30px); line-height: 2.3; color: #173d73; text-align: right; }
 .quranTranslation { margin: 10px 0 0; color: #2f3b4d; font-size: 15px; line-height: 1.7; }
 .quranTranslation span { font-weight: 700; color: #214f91; }
 .quranFooter { display: flex; justify-content: center; padding: 14px; color: #69758a; }
 .quranError { color: #d52d2d; display: flex; align-items: center; gap: 10px; }
-@media (max-width: 600px) { .quranHeader { flex-direction: column; align-items: stretch; }.quranControls { justify-content: stretch; padding: 0 10px 10px; }.quranControls > * { flex: 1 1 100%; }.quranSurahNav label { flex: 1; }.quranControls select { width: 100%; max-width: none; }.quranWord .quranArabic { font-size: 25px; }.quranVerseText { font-size: 25px; } }
+@media (max-width: 600px) { .quranHeader { flex-direction: column; align-items: stretch; }.quranControls { justify-content: stretch; padding: 0 10px 10px; }.quranControls > * { flex: 1 1 100%; }.quranSurahNav label { flex: 1; }.quranControls select { width: 100%; max-width: none; }.quranWord .quranArabic { font-size: calc(var(--word-font, 30px) * .85); }.quranVerseText { font-size: calc(var(--word-font, 30px) * .85); } }
 .quranCredit { margin: 0; padding: 10px 12px; border-top: 1px solid #dce3ec; color: #8a96a8; font-size: 12px; text-align: center; }
 .quranCredit a { color: #214f91; }
 
@@ -200,7 +203,8 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .mushafLoading { opacity: .5; }
 .mushafHeader { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 8px; border-bottom: 1px solid #e2d6b5; color: #8a7340; font-size: 13px; font-weight: 700; }
 .mushafHeader .quranArabic { font-size: 20px; font-weight: normal; color: #5b4a1f; }
-.mushafLines { font-size: min(var(--mushaf-font), 5.4vw); line-height: 2.05; color: #1d2a3c; padding: 6px 0; }
+/* --fit is set by the page so the widest line fills the width without overflowing */
+.mushafLines { font-size: calc(var(--mushaf-font) * var(--fit, 1)); line-height: 2.05; color: #1d2a3c; padding: 6px 0; overflow: hidden; }
 .mushafLine { display: flex; justify-content: space-between; align-items: baseline; gap: .12em; white-space: nowrap; }
 .mushafLineShort { justify-content: center; gap: .35em; }
 .mushafWord { cursor: default; border-radius: 4px; }
@@ -214,3 +218,109 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .mushafFooter { padding-top: 6px; border-top: 1px solid #e2d6b5; text-align: center; color: #8a7340; font-size: 13px; font-weight: 700; }
 @media (max-width: 600px) { .mushafStage { padding: 10px 4px; }.mushafPage { padding: 10px 10px 8px; }.mushafPager { flex-wrap: wrap; } }
 @media (max-width: 600px) { .quranSubTabs { padding: 0 2px; }.quranSubTab { flex: 1; text-align: center; padding: 8px 6px; } }
+
+/* Uthmani script (Quran Foundation's recommended font for text_qpc_hafs) */
+@font-face { font-family: "UthmanicHafs"; src: url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2"); font-display: block; }
+.scriptUthmani .quranArabic, .scriptUthmani.quranArabic { font-family: "UthmanicHafs"; }
+.scriptUthmani .quranAyahEnd { font-family: system-ui, sans-serif; }
+
+/* Phone header: one-line bold title with the next prayer under it and
+   "Add transaction" on the right; the period label repeats the year, so hide it. */
+@media (max-width: 600px) {
+  .topbar { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 8px; align-items: center; }
+  .topbar > .topbarActions { display: contents; }
+  .topbar > div:first-child { grid-column: 1; grid-row: 1; }
+  .topbar .prayerStatus { grid-column: 1; grid-row: 2; justify-self: start; }
+  .topbar .brandName { white-space: nowrap; font-size: 22px; font-weight: 800; }
+  .topbarActions .prayerStatus strong { max-width: none; }
+  .periodLabel { display: none; }
+}
+
+/* Sign in / create account */
+.authPage { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.authCard { width: 100%; max-width: 380px; display: grid; gap: 12px; padding: 24px; background: white; border: 1px solid #dce3ec; border-radius: 10px; box-shadow: 0 6px 24px rgba(30, 50, 90, .08); }
+.authBrand { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.authBrand strong { display: block; font-size: 20px; font-weight: 800; }
+.authBrand small { display: block; color: #778398; margin-top: 2px; }
+.authTabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #ccd5e1; border-radius: 7px; overflow: hidden; }
+.authTabs button { border: 0; background: #f7f9fc; color: #526176; padding: 9px; font-weight: 700; cursor: pointer; }
+.authTabs button.active { background: #214f91; color: white; }
+.authCard label { display: grid; gap: 4px; color: #34435a; font-size: 13px; font-weight: 700; }
+.authCard input { padding: 9px 10px; border: 1px solid #ccd5e1; border-radius: 6px; font-size: 14px; }
+.authHint { margin-top: -6px; color: #8a96a8; }
+.authError { margin: 0; padding: 8px 10px; border-radius: 6px; background: #fdecec; color: #b42323; font-size: 13px; }
+
+/* Signed-in user in the header */
+.userMenu { display: flex; align-items: center; gap: 8px; padding-left: 4px; }
+.userName { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #34435a; font-size: 13px; font-weight: 700; }
+.logoutButton { border: 1px solid #ccd5e1; border-radius: 6px; background: white; color: #b42323; padding: 6px 10px; font-weight: 700; font-size: 12px; cursor: pointer; }
+.logoutButton:hover { border-color: #b42323; }
+/* User name + Log out stacked above "Add transaction" */
+.topbar .accountActions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.accountActions .userMenu { padding-left: 0; }
+@media (max-width: 600px) {
+  .topbar .accountActions { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .userName { max-width: 90px; }
+}
+
+/* Quran: one floating ⚙ button opens every reading setting */
+.quranSettingsFab { position: fixed; right: 18px; bottom: 22px; z-index: 31; width: 54px; height: 54px; border: 0; border-radius: 50%; background: #214f91; color: white; font-size: 26px; line-height: 1; box-shadow: 0 6px 18px rgba(20, 40, 80, .35); cursor: pointer; }
+.quranSettingsFab:hover { background: #173d73; }
+.quranSettingsFab.open { font-size: 20px; }
+.quranSettingsBackdrop { position: fixed; inset: 0; z-index: 29; background: rgba(15, 28, 48, .35); }
+.quranSettingsPanel { position: fixed; right: 18px; bottom: 88px; z-index: 30; width: min(320px, calc(100vw - 36px)); max-height: calc(100vh - 120px); overflow-y: auto; display: grid; gap: 12px; padding: 14px 16px 16px; background: white; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 40, 80, .28); font-size: 14px; color: #34435a; animation: quranSettingsIn .16s ease-out; }
+@keyframes quranSettingsIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+.quranSettingsTitle { display: flex; align-items: center; justify-content: space-between; }
+.quranSettingsTitle strong { font-size: 16px; color: #173d73; }
+.quranSettingsTitle button { border: 0; background: none; color: #69758a; font-size: 16px; cursor: pointer; }
+.quranSettingsPanel > label:not(.quranSettingsCheck) { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.quranSettingsPanel select { width: 100%; padding: 8px; border: 1px solid #ccd5e1; border-radius: 6px; background: white; font-size: 14px; }
+.quranSettingsPanel .hifzFontControls { justify-content: space-between; font-weight: 700; font-size: 13px; }
+.quranSettingsPanel .hifzFontControls button { padding: 6px 16px; }
+.quranSettingsCheck { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #eef1f5; cursor: pointer; }
+.quranSettingsCheck input { width: 18px; height: 18px; }
+/* Swipe areas: let the browser keep vertical scroll and pinch-zoom; we handle sideways swipes. */
+.mushafStage, .quranVerses { touch-action: pan-y pinch-zoom; }
+
+/* Bold Arabic: the Quran fonts have no bold weight, so thicken the strokes
+   instead. Unlike synthetic bold this keeps word widths, so mushaf lines still fit. */
+.quranBold .quranArabic, .quranBold.quranArabic, .quranBold .mushafLines { -webkit-text-stroke: .035em currentColor; }
+.quranBold .quranAyahEnd { -webkit-text-stroke: 0; }
+.boldToggle { min-width: 78px; font-weight: 800; }
+.hifzFontControls button.boldToggle.active { background: #214f91; border-color: #214f91; color: white; }
+
+/* Icon-only row buttons (view = eye, edit = pencil) */
+.edit, .viewTransactionsButton:not(.prayerHistoryButton) { display: inline-grid; place-items: center; cursor: pointer; }
+.edit { width: 28px; height: 26px; padding: 0; }
+.viewTransactionsButton:not(.prayerHistoryButton) { width: 34px; height: 28px; padding: 0; }
+.edit svg, .viewTransactionsButton svg { display: block; }
+.quranSettingsPanel .quranSurahNav label { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+
+/* Banks header on phones: title and description on their own full-width row,
+   bank picker + Manage banks underneath. */
+@media (max-width: 600px) {
+  .banksHeader { flex-direction: column; align-items: stretch; gap: 8px; }
+  .banksHeader p { white-space: normal; }
+  .banksHeader .bankHeaderActions { padding: 0 10px 10px; }
+  .banksHeader .bankHeaderActions label { flex: 1; min-width: 0; }
+  .banksHeader .bankHeaderActions select { width: 100%; min-width: 0; }
+}
+
+/* Delete: red counterpart to the blue edit button */
+.rowActions .delete, .existingPeople .delete { display: inline-grid; place-items: center; width: 28px; height: 26px; padding: 0; border: 0; border-radius: 4px; background: #fdecec; color: #c62828; cursor: pointer; }
+.rowActions .delete:hover, .existingPeople .delete:hover { background: #f9d4d4; color: #a31515; }
+.rowActions .delete svg, .existingPeople .delete svg { display: block; }
+
+/* Confirm before deleting */
+.confirmDialog { width: min(380px, 100%); display: grid; gap: 12px; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 12px 36px rgba(15, 28, 48, .3); }
+.confirmDialog { overflow: hidden; }
+.confirmDialog h2 { margin: -20px -20px 0; padding: 12px 20px; color: white; background: linear-gradient(90deg, #234f8d, #1d4380); font-size: 16px; }
+.confirmBody p { margin: 8px 0 0; color: #69758a; font-size: 13px; }
+.confirmItem { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid #e3e8ef; border-radius: 7px; background: #f7f9fc; font-size: 13px; color: #526176; }
+.confirmItem strong { color: #1d2a3d; font-size: 14px; }
+.confirmItem .moneyIn, .confirmItem .moneyOut { font-weight: 700; }
+.confirmError { margin: 0; padding: 8px 10px; border-radius: 6px; background: #fdecec; color: #b42323; font-size: 13px; }
+.confirmActions { display: flex; justify-content: flex-end; gap: 8px; }
+.dangerButton { border: 0; border-radius: 7px; background: #c62828; color: white; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+.dangerButton:hover { background: #a31515; }
+.confirmActions button:disabled { opacity: .6; cursor: default; }

@@ -12,6 +12,8 @@ type DataContextValue = {
   setLoanPeople: Dispatch<SetStateAction<string[]>>;
   addBank: (name: string) => Promise<void>;
   addPerson: (name: string) => Promise<void>;
+  removeBank: (name: string) => Promise<void>;
+  removePerson: (name: string) => Promise<void>;
   removeExpense: (id: number) => Promise<void>;
   openAdd: () => void;
   openEdit: (item: Expense) => void;
@@ -36,6 +38,11 @@ async function postName(url: string, name: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name }),
   });
+}
+
+async function deleteName(url: string, name: string) {
+  const response = await fetch(`${url}?name=${encodeURIComponent(name)}`, { method: "DELETE" });
+  if (!response.ok) throw new Error("Delete failed");
 }
 
 const uniqueNames = (rows: { name: string }[]) => Array.from(new Set(rows.map((row) => row.name)));
@@ -94,8 +101,17 @@ export default function DataProvider({ children }: { children: ReactNode }) {
       await postName("/api/loan-people", name);
       setLoanPeople((people) => Array.from(new Set([...people, name])));
     },
+    async removeBank(name) {
+      await deleteName("/api/bank-accounts", name);
+      setBankAccounts((banks) => banks.filter((bank) => bank !== name));
+    },
+    async removePerson(name) {
+      await deleteName("/api/loan-people", name);
+      setLoanPeople((people) => people.filter((person) => person !== name));
+    },
     async removeExpense(id) {
-      await fetch(`/api/expenses/${id}`, { method: "DELETE" });
+      const response = await fetch(`/api/expenses/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Delete failed");
       setExpenses((items) => items.filter((item) => item.id !== id));
     },
     openAdd: () => setEditing(null),

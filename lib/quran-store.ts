@@ -79,11 +79,13 @@ export async function versesFromDb(chapter: number, page: number, translationId:
         key: verse.verseKey,
         number: verse.verseNumber,
         arabic: verseWords.filter((w) => w.charTypeName !== "end").map(arabicOf).join(" "),
+        uthmani: "",
         translation: stripHtml(translationByKey.get(verse.verseKey) ?? ""),
         words: verseWords.map((w) => ({
           id: w.id,
           type: w.charTypeName,
           arabic: arabicOf(w),
+          uthmani: "",
           bangla: bangla.get(w.id) ?? "",
           transliteration: transliteration.get(w.id) ?? "",
         })),

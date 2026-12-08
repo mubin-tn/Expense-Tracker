@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -21,16 +22,29 @@ model Expense {
   sourceBank      String   @default("")
   destinationBank String   @default("")
   createdAt       DateTime @default(now())
+  /// Owner. Null only for rows created before accounts existed.
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model LoanPerson {
-  id   Int    @id @default(autoincrement())
-  name String @unique
+  id     Int     @id @default(autoincrement())
+  name   String
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
 }
 
 model BankAccount {
-  id   Int    @id @default(autoincrement())
-  name String @unique
+  id     Int     @id @default(autoincrement())
+  name   String
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
 }
 
 model Category {
@@ -40,13 +54,86 @@ model Category {
 
 model PrayerRecord {
   id        Int      @id @default(autoincrement())
-  date      DateTime @unique
+  date      DateTime
   fajr      String   @default("")
   dhuhr     String   @default("")
   asr       String   @default("")
   maghrib   String   @default("")
   isha      String   @default("")
   createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+// ── Accounts (Better Auth: lib/auth.ts) ───────────────────────────
+
+model User {
+  id            String         @id
+  name          String
+  email         String
+  emailVerified Boolean        @default(false)
+  image         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  expenses      Expense[]
+  bankAccounts  BankAccount[]
+  loanPeople    LoanPerson[]
+  prayerRecords PrayerRecord[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
 }
 
 // ── Quran (Quran Foundation Content Sync) ─────────────────────────────
@@ -84,6 +171,7 @@ model QuranWord {
 }
 
 /// Word-level text from word_by_word_translations / word_by_word_transliterations.
+
 model QuranWordText {
   resourceGroup String
   resourceId    Int
@@ -96,6 +184,7 @@ model QuranWordText {
 }
 
 /// Full-verse translations (text may contain <sup> footnote markers).
+
 model QuranTranslation {
   resourceId Int
   id         Int

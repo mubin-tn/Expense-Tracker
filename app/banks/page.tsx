@@ -6,9 +6,10 @@ import ManageListModal from "../components/ManageListModal";
 import Pagination from "../components/Pagination";
 import TransactionListModal from "../components/TransactionListModal";
 import { byNewest, filterByPeriod, money, paginate } from "../lib/utils";
+import { ViewIcon } from "../components/Icons";
 
 export default function BanksPage() {
-  const { expenses, bankAccounts, setBankAccounts, addBank } = useData();
+  const { expenses, bankAccounts, addBank, removeBank } = useData();
   const [selectedBank, setSelectedBank] = useState("All Banks");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -86,7 +87,7 @@ export default function BanksPage() {
         </div>
         <div className="tableWrap">
           <table>
-            <thead><tr><th>Bank</th><th>Money In</th><th>Money Out</th><th>Net Movement</th><th>View transactions</th></tr></thead>
+            <thead><tr><th>Bank</th><th>Money In</th><th>Money Out</th><th>Net Movement</th><th>View</th></tr></thead>
             <tbody>
               {pagedRows.map((row) => (
                 <tr key={row.name}>
@@ -94,7 +95,7 @@ export default function BanksPage() {
                   <td className="moneyIn">{money(row.moneyIn)}</td>
                   <td className="moneyOut">{money(row.moneyOut)}</td>
                   <td>{money(row.net)}</td>
-                  <td><button type="button" className="viewTransactionsButton" onClick={() => setDetailBank(row.name)}>View transactions</button></td>
+                  <td><button type="button" className="viewTransactionsButton" onClick={() => setDetailBank(row.name)} aria-label={`View ${row.name} transactions`} title="View transactions"><ViewIcon /></button></td>
                 </tr>
               ))}
               {!bankSummary.length && <tr><td colSpan={5} className="emptyLoanSummary">No bank accounts yet</td></tr>}
@@ -117,7 +118,8 @@ export default function BanksPage() {
           removeLabel="Remove bank account"
           items={bankAccounts}
           onAdd={addBank}
-          onRemove={(name) => setBankAccounts((banks) => banks.filter((b) => b !== name))}
+          removeTitle="Delete this bank account?"
+          onRemove={removeBank}
           onClose={() => setShowBankForm(false)}
         />
       )}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Modal, { stopPropagation } from "../components/Modal";
 import type { PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus } from "../lib/types";
 import { getLocalDateString } from "../lib/utils";
+import { EditIcon } from "../components/Icons";
 
 const prayers: [PrayerKey, string][] = [
   ["fajr", "Fajr"],
@@ -233,7 +234,7 @@ export default function PrayersPage() {
                         <td key={key}><span className={`prayerBadge prayer-${record[key] || "empty"}`}>{statusLabels[record[key]]}</span></td>
                       ))}
                       <td>
-                        <button type="button" className="edit" onClick={() => { setSelectedDate(dayOf(record)); setShowHistory(false); }}>Edit</button>
+                        <button type="button" className="edit" onClick={() => { setSelectedDate(dayOf(record)); setShowHistory(false); }} aria-label="Edit this day" title="Edit"><EditIcon /></button>
                       </td>
                     </tr>
                   ))}

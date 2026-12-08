@@ -6,11 +6,12 @@ import ManageListModal from "../components/ManageListModal";
 import Pagination from "../components/Pagination";
 import TransactionListModal from "../components/TransactionListModal";
 import { byNewest, LOAN_TYPES, money, paginate } from "../lib/utils";
+import { ViewIcon } from "../components/Icons";
 
 const personOf = (item: { person?: string; title: string }) => (item.person || item.title || "Unknown").trim();
 
 export default function LoansPage() {
-  const { expenses, loanPeople, setLoanPeople, addPerson } = useData();
+  const { expenses, loanPeople, addPerson, removePerson } = useData();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [showPeopleForm, setShowPeopleForm] = useState(false);
@@ -74,7 +75,7 @@ export default function LoansPage() {
         </div>
         <div className="tableWrap">
           <table>
-            <thead><tr><th>Person</th><th>Loan Taken</th><th>Repaid</th><th>I Owe</th><th>Loan Given</th><th>Returned to Me</th><th>Owed to Me</th><th>Status</th><th>View transactions</th></tr></thead>
+            <thead><tr><th>Person</th><th>Loan Taken</th><th>Repaid</th><th>I Owe</th><th>Loan Given</th><th>Returned to Me</th><th>Owed to Me</th><th>Status</th><th>View</th></tr></thead>
             <tbody>
               {pagedRows.map((row) => (
                 <tr key={row.name}>
@@ -86,7 +87,7 @@ export default function LoansPage() {
                   <td>{money(row.returned)}</td>
                   <td className="moneyIn">{row.owedToMe > 0 ? money(row.owedToMe) : "-"}</td>
                   <td>{row.owedByMe > 0 && row.owedToMe > 0 ? "Both" : row.owedByMe > 0 ? "I owe" : row.owedToMe > 0 ? "Owes me" : "Settled"}</td>
-                  <td><button type="button" className="viewTransactionsButton" onClick={() => setSelectedPerson(row.name)}>View transactions</button></td>
+                  <td><button type="button" className="viewTransactionsButton" onClick={() => setSelectedPerson(row.name)} aria-label={`View transactions with ${row.name}`} title="View transactions"><ViewIcon /></button></td>
                 </tr>
               ))}
               {!loanSummary.length && <tr><td colSpan={9} className="emptyLoanSummary">No loan transactions yet</td></tr>}
@@ -112,7 +113,8 @@ export default function LoansPage() {
             await addPerson(name);
             setShowPeopleForm(false);
           }}
-          onRemove={(name) => setLoanPeople((people) => people.filter((p) => p !== name))}
+          removeTitle="Delete this lender / borrower?"
+          onRemove={removePerson}
           onClose={() => setShowPeopleForm(false)}
         />
       )}

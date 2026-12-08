@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MushafPage, MushafWord } from "../../lib/quran-types";
 import { buildSlots } from "./slots";
 import { useQuran } from "../QuranProvider";
-import { arabicNumber, banglaNumber, BISMILLAH, QuranCredit } from "../QuranParts";
+import { arabicNumber, banglaNumber, bismillahFor, BoldToggle, FontSizeControl, QuranCredit, QuranSettings, ScriptPicker, scriptClass, textFor, useSwipe } from "../QuranParts";
 
 const LAYOUTS = [
   { id: 1, name: "সৌদি ছাপা · ১৫ লাইন" },
@@ -19,8 +19,6 @@ const JUZ_STARTS = [
   "29:46", "33:31", "36:28", "39:32", "41:47", "46:1", "51:31", "58:1", "67:1", "78:1",
 ];
 
-const MIN_FONT = 20;
-const MAX_FONT = 48;
 const DIGITS = /^[\d٠-٩۰-۹\s]+$/;
 
 export default function HifzPage() {
@@ -39,6 +37,10 @@ export default function HifzPage() {
   const fontSize = settings.hifzFontSize;
 
   const goTo = (target: number) => update({ hifzPage: Math.min(Math.max(1, target), lastPage) });
+
+  // Swipe to turn pages, like a printed mushaf (right-to-left).
+  const stageRef = useRef<HTMLDivElement>(null);
+  useSwipe(stageRef, () => goTo(page + 1), () => goTo(page - 1));
 
   async function locate(verseKey: string) {
     try {
@@ -92,6 +94,33 @@ export default function HifzPage() {
     () => (data ? buildSlots(data, (id) => chapters.find((c) => c.id === id)?.versesCount) : []),
     [data, chapters]
   );
+  // Mushaf lines must never wrap. Shrink the page's text just enough that the
+  // widest line fits, re-measuring on resize and once the Arabic font loads.
+  const linesRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const container = linesRef.current;
+    if (!container) return;
+    const fit = () => {
+      container.style.setProperty("--fit", "1");
+      let widest = 1;
+      container.querySelectorAll<HTMLElement>(".mushafLine").forEach((line) => {
+        widest = Math.max(widest, line.scrollWidth / line.clientWidth);
+      });
+      container.style.setProperty("--fit", String(Math.min(1, 0.98 / widest)));
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    // Only width matters; fitting changes the height, which must not re-trigger.
+    let lastWidth = container.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (container.clientWidth === lastWidth) return;
+      lastWidth = container.clientWidth;
+      fit();
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [slots, fontSize, settings.hifzScript]);
+
   const pageChapters = useMemo(
     () => Array.from(new Set(data?.lines.flatMap((line) => line.words.map((w) => w.chapter)) ?? [])),
     [data]
@@ -128,14 +157,15 @@ export default function HifzPage() {
     if (word.type === "end") {
       return (
         <span key={word.id} className="mushafAyahEnd" onClick={onClick} title={word.verseKey}>
-          {!DIGITS.test(word.text) && <span className="mushafWaqf">{word.text}</span>}
+          {/* Indo-Pak puts waqf signs on the ayah end; Uthmani text already carries them in the words. */}
+          {settings.hifzScript === "indopak" && !DIGITS.test(word.text) && <span className="mushafWaqf">{word.text}</span>}
           <span className="quranAyahEnd">{arabicNumber(word.verseNumber)}</span>
         </span>
       );
     }
     return (
       <span key={word.id} className={hidden ? "mushafWord hifzHidden" : "mushafWord"} onClick={onClick}>
-        {word.text}
+        {textFor(settings.hifzScript, word.text, word.uthmani)}
       </span>
     );
   }
@@ -145,29 +175,7 @@ export default function HifzPage() {
       <div className="sectionHeader quranHeader">
         <div>
           <h2>হিফজুল কুরআন</h2>
-          <p>পৃষ্ঠা অনুযায়ী মুসহাফ · Indo-Pak script</p>
-        </div>
-        <div className="bankHeaderActions quranControls">
-          <label>
-            মুসহাফ
-            <select value={mushaf} onChange={(e) => update({ hifzMushaf: Number(e.target.value), hifzPage: 1 })}>
-              {LAYOUTS.map((layout) => <option key={layout.id} value={layout.id}>{layout.name}</option>)}
-            </select>
-          </label>
-          <label>
-            পারা
-            <select value={data?.juz ?? ""} onChange={(e) => locate(JUZ_STARTS[Number(e.target.value) - 1])}>
-              {!data && <option value="">…</option>}
-              {JUZ_STARTS.map((_, index) => <option key={index} value={index + 1}>পারা {banglaNumber(index + 1)}</option>)}
-            </select>
-          </label>
-          <label>
-            সূরা
-            <select value={pageChapters[0] ?? ""} onChange={(e) => locate(`${e.target.value}:1`)}>
-              {chapters.length === 0 && <option value="">…</option>}
-              {chapters.map((c) => <option key={c.id} value={c.id}>{c.id}. {c.nameSimple} · {c.nameBangla}</option>)}
-            </select>
-          </label>
+          <p>পৃষ্ঠা অনুযায়ী মুসহাফ · ইন্দো-পাক বা আরবি (উসমানী) লিপি</p>
         </div>
       </div>
 
@@ -181,15 +189,6 @@ export default function HifzPage() {
           </form>
           <button type="button" onClick={() => goTo(page + 1)} disabled={page >= lastPage}>পরের ›</button>
         </div>
-        <div className="hifzFontControls" role="group" aria-label="Font size">
-          <span>ফন্ট</span>
-          <button type="button" onClick={() => update({ hifzFontSize: Math.max(MIN_FONT, fontSize - 2) })} disabled={fontSize <= MIN_FONT} aria-label="Smaller text">A−</button>
-          <button type="button" onClick={() => update({ hifzFontSize: Math.min(MAX_FONT, fontSize + 2) })} disabled={fontSize >= MAX_FONT} aria-label="Larger text">A+</button>
-        </div>
-        <label>
-          <input type="checkbox" checked={settings.hifzHide} onChange={(e) => update({ hifzHide: e.target.checked })} />
-          মুখস্থ যাচাই
-        </label>
         {settings.hifzHide && (
           <>
             <button type="button" className="hifzLink" onClick={() => setRevealed(new Set(data?.lines.flatMap((l) => l.words.map((w) => w.verseKey))))}>সব দেখান</button>
@@ -198,20 +197,50 @@ export default function HifzPage() {
         )}
       </div>
 
+      <QuranSettings>
+        <label>
+          পারা
+          <select value={data?.juz ?? ""} onChange={(e) => locate(JUZ_STARTS[Number(e.target.value) - 1])}>
+            {!data && <option value="">…</option>}
+            {JUZ_STARTS.map((_, index) => <option key={index} value={index + 1}>পারা {banglaNumber(index + 1)}</option>)}
+          </select>
+        </label>
+        <label>
+          সূরা
+          <select value={pageChapters[0] ?? ""} onChange={(e) => locate(`${e.target.value}:1`)}>
+            {chapters.length === 0 && <option value="">…</option>}
+            {chapters.map((c) => <option key={c.id} value={c.id}>{c.id}. {c.nameSimple} · {c.nameBangla}</option>)}
+          </select>
+        </label>
+        <label>
+          মুসহাফ
+          <select value={mushaf} onChange={(e) => update({ hifzMushaf: Number(e.target.value), hifzPage: 1 })}>
+            {LAYOUTS.map((layout) => <option key={layout.id} value={layout.id}>{layout.name}</option>)}
+          </select>
+        </label>
+        <ScriptPicker value={settings.hifzScript} onChange={(script) => update({ hifzScript: script })} />
+        <FontSizeControl value={fontSize} onChange={(size) => update({ hifzFontSize: size })} />
+        <BoldToggle value={settings.hifzBold} onChange={(bold) => update({ hifzBold: bold })} />
+        <label className="quranSettingsCheck">
+          <input type="checkbox" checked={settings.hifzHide} onChange={(e) => update({ hifzHide: e.target.checked })} />
+          মুখস্থ যাচাই (আয়াত লুকান)
+        </label>
+      </QuranSettings>
+
       {data && mushaf !== 1 && data.layout === "madani" && (
         <p className="mushafNotice">এই পৃষ্ঠার ইন্দো-পাক বিন্যাস পাওয়া যায়নি, তাই সৌদি ছাপার পৃষ্ঠা দেখানো হচ্ছে।</p>
       )}
 
-      <div className="mushafStage">
+      <div ref={stageRef} className="mushafStage">
         {error && <p className="quranError">{error}</p>}
         {data && (
-          <article className={loading ? "mushafPage mushafLoading" : "mushafPage"} style={{ ["--mushaf-font" as string]: `${fontSize}px` }}>
+          <article className={`mushafPage ${scriptClass(settings.hifzScript)}${settings.hifzBold ? " quranBold" : ""}${loading ? " mushafLoading" : ""}`} style={{ ["--mushaf-font" as string]: `${fontSize}px` }}>
             <header className="mushafHeader">
               <span>পারা {banglaNumber(data.juz)}</span>
               <span className="quranArabic">{pageChapters.map((id) => chapterName(id)?.nameArabic).filter(Boolean).join(" · ")}</span>
               <span>{banglaNumber(data.page)}</span>
             </header>
-            <div className="mushafLines quranArabic" dir="rtl">
+            <div ref={linesRef} className="mushafLines quranArabic" dir="rtl">
               {slots.map((slot) => {
                 if (slot.kind === "surah") {
                   const chapter = chapterName(slot.chapter);
@@ -221,7 +250,7 @@ export default function HifzPage() {
                     </div>
                   );
                 }
-                if (slot.kind === "bismillah") return <div key={slot.key} className="mushafBismillah">{BISMILLAH}</div>;
+                if (slot.kind === "bismillah") return <div key={slot.key} className="mushafBismillah">{bismillahFor(settings.hifzScript)}</div>;
                 const realWords = slot.line.words.filter((w) => w.type !== "end").length;
                 return (
                   <div key={slot.line.number} className={realWords <= 3 ? "mushafLine mushafLineShort" : "mushafLine"}>

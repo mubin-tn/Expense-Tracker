@@ -5,6 +5,8 @@ import { useData } from "../components/DataProvider";
 import Pagination from "../components/Pagination";
 import type { Expense } from "../lib/types";
 import { byNewest, categories, filterByPeriod, formatDate, LOAN_TYPES, money, PAGE_SIZES, paginate } from "../lib/utils";
+import { DeleteIcon, EditIcon } from "../components/Icons";
+import ConfirmDialog from "../components/ConfirmDialog";
 
 const ALL = "All";
 const TYPES = ["Expense", "Income", ...LOAN_TYPES, "Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"];
@@ -36,6 +38,7 @@ function readPaginationFromUrl() {
 export default function TransactionsPage() {
   const { expenses, openEdit, removeExpense } = useData();
   const [page, setPage] = useState(1);
+  const [pendingDelete, setPendingDelete] = useState<Expense | null>(null);
   const [pageSize, setPageSize] = useState(10);
   const [typeFilter, setTypeFilter] = useState(ALL);
   const [categoryFilter, setCategoryFilter] = useState(ALL);
@@ -158,8 +161,8 @@ export default function TransactionsPage() {
                 <td>{item.notes}</td>
                 <td>
                   <div className="rowActions">
-                    <button className="edit" onClick={() => openEdit(item)} aria-label="Edit transaction">Edit</button>
-                    <button className="delete" onClick={() => removeExpense(item.id)} aria-label="Delete transaction">×</button>
+                    <button className="edit" onClick={() => openEdit(item)} aria-label="Edit transaction" title="Edit"><EditIcon /></button>
+                    <button className="delete" onClick={() => setPendingDelete(item)} aria-label="Delete transaction" title="Delete"><DeleteIcon /></button>
                   </div>
                 </td>
               </tr>
@@ -189,6 +192,24 @@ export default function TransactionsPage() {
         </table>
       </div>
       <Pagination page={page} pageSize={pageSize} total={transactions.length} totalPages={totalPages} onChange={changePage} />
+      {pendingDelete && (
+        <ConfirmDialog
+          title="Delete this transaction?"
+          onConfirm={() => removeExpense(pendingDelete.id)}
+          onClose={() => setPendingDelete(null)}
+        >
+          <div className="confirmItem">
+            <strong>{pendingDelete.title}</strong>
+            <span>
+              {formatDate(pendingDelete.createdAt)} · {pendingDelete.type} · {pendingDelete.category}
+            </span>
+            <span className={pendingDelete.moneyIn ? "moneyIn" : "moneyOut"}>
+              {money(pendingDelete.moneyIn || pendingDelete.moneyOut || pendingDelete.amount)}
+            </span>
+          </div>
+          <p>This can’t be undone.</p>
+        </ConfirmDialog>
+      )}
     </section>
   );
 }
