@@ -87,6 +87,17 @@ export default function DataProvider({ children }: { children: ReactNode }) {
     [loanPeople, expenses]
   );
 
+  // Earlier transaction descriptions for the form's suggestions, most recent first.
+  const descriptions = useMemo(
+    () => Array.from(new Set(
+      [...expenses]
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
+        .map((item) => item.title.trim())
+        .filter(Boolean)
+    )),
+    [expenses]
+  );
+
   const value: DataContextValue = {
     expenses,
     bankAccounts,
@@ -127,6 +138,7 @@ export default function DataProvider({ children }: { children: ReactNode }) {
           editing={editing}
           bankAccounts={bankAccounts}
           people={personOptions}
+          descriptions={descriptions}
           onClose={() => setEditing(undefined)}
           onSaved={() => {
             setEditing(undefined);

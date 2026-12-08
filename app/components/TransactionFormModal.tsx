@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import type { Expense } from "../lib/types";
 import { categories, getLocalDateString, LOAN_TYPES } from "../lib/utils";
 import Modal, { stopPropagation } from "./Modal";
+import SuggestInput from "./SuggestInput";
 
 const BANK_ONLY_TYPES = ["Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"];
 // These types always use a category of the same name.
@@ -39,11 +40,13 @@ type Props = {
   editing: Expense | null;
   bankAccounts: string[];
   people: string[];
+  /** Descriptions used before, most recent first. */
+  descriptions: string[];
   onClose: () => void;
   onSaved: () => void;
 };
 
-export default function TransactionFormModal({ editing, bankAccounts, people, onClose, onSaved }: Props) {
+export default function TransactionFormModal({ editing, bankAccounts, people, descriptions, onClose, onSaved }: Props) {
   const [form, setForm] = useState(() => (editing ? formFromExpense(editing) : emptyForm()));
   const singleBank = bankAccounts.length === 1 ? bankAccounts[0] : "";
 
@@ -99,7 +102,7 @@ export default function TransactionFormModal({ editing, bankAccounts, people, on
         </div>
         <label>
           Description
-          <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+          <SuggestInput value={form.title} onChange={(title) => setForm((current) => ({ ...current, title }))} suggestions={descriptions} required />
         </label>
         <div className="formRow">
           <label>

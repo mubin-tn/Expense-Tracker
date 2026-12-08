@@ -336,3 +336,10 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 @media (max-width: 480px) { .reciteOptions { grid-template-columns: repeat(2, 1fr); } }
 .prayerOptionLocked { opacity: .4; cursor: not-allowed; background: #f3f5f8; }
 .prayerOptionLocked input { cursor: not-allowed; }
+
+/* Description suggestions in the transaction form */
+.suggestInput { position: relative; }
+.suggestList { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; margin: 0; padding: 4px; list-style: none; background: white; border: 1px solid #ccd5e1; border-radius: 7px; box-shadow: 0 8px 22px rgba(20, 40, 80, .16); max-height: 230px; overflow-y: auto; }
+.suggestList li { padding: 8px 10px; border-radius: 5px; color: #34435a; font-size: 14px; font-weight: 400; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggestList li strong { color: #173d73; font-weight: 800; }
+.suggestList li.active { background: #eef3fa; }
