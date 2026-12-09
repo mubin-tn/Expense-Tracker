@@ -1,33 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useData } from "../components/DataProvider";
 import Pagination from "../components/Pagination";
 import type { Expense } from "../lib/types";
-import type { DateFilter } from "../lib/utils";
-import { byNewest, categories, dateFilterRange, filterByDate, formatDate, LOAN_TYPES, money, PAGE_SIZES, paginate } from "../lib/utils";
-import DateFilterControls from "../components/DateFilterControls";
-import SettingsFab from "../components/SettingsFab";
+import { formatDate, money, PAGE_SIZES, paginate } from "../lib/utils";
 import { DeleteIcon, EditIcon } from "../components/Icons";
 import ConfirmDialog from "../components/ConfirmDialog";
-
-const ALL = "All";
-const TYPES = ["Expense", "Income", ...LOAN_TYPES, "Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"];
-const ACCOUNTS = ["Cash", "Bank"];
-const DEFAULT_DATE_FILTER: DateFilter = { period: "currentYear", from: "", to: "" };
-
-/** Known values first, then any extra values found in the data. */
-const optionsFrom = (known: string[], values: string[]) => Array.from(new Set([...known, ...values.filter(Boolean)]));
-
-/** Sums the Money In / Money Out columns of the given rows. */
-const totalsOf = (rows: Expense[]) => {
-  const moneyIn = rows.reduce((sum, item) => sum + (item.moneyIn || 0), 0);
-  const moneyOut = rows.reduce((sum, item) => sum + (item.moneyOut || 0), 0);
-  return { moneyIn, moneyOut, net: moneyIn - moneyOut };
-};
-
-const signed = (value: number) => (value > 0 ? "+" : "") + money(value);
-const netClass = (value: number) => (value > 0 ? "moneyIn" : value < 0 ? "moneyOut" : "");
+import { netClass, signed, totalsOf, useTransactionFilters } from "./TransactionFilters";
 
 function readPaginationFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -44,10 +24,7 @@ export default function TransactionsPage() {
   const [page, setPage] = useState(1);
   const [pendingDelete, setPendingDelete] = useState<Expense | null>(null);
   const [pageSize, setPageSize] = useState(10);
-  const [typeFilter, setTypeFilter] = useState(ALL);
-  const [categoryFilter, setCategoryFilter] = useState(ALL);
-  const [accountFilter, setAccountFilter] = useState(ALL);
-  const [dateFilter, setDateFilter] = useState<DateFilter>(DEFAULT_DATE_FILTER);
+  const { transactions, periodLabel, filterKey } = useTransactionFilters();
 
   // Keep page / pageSize in the URL so back/forward and reloads work.
   useEffect(() => {
@@ -61,23 +38,6 @@ export default function TransactionsPage() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  // Transactions inside the chosen period, newest first. A custom range may leave either end open.
-  const periodLabel = dateFilterRange(dateFilter).label;
-  const yearTransactions = useMemo(() => filterByDate(expenses, dateFilter).sort(byNewest), [expenses, dateFilter]);
-  const transactions = useMemo(
-    () => yearTransactions.filter((item) =>
-      (typeFilter === ALL || item.type === typeFilter)
-      && (categoryFilter === ALL || item.category === categoryFilter)
-      && (accountFilter === ALL || item.account === accountFilter)
-    ),
-    [yearTransactions, typeFilter, categoryFilter, accountFilter]
-  );
-  const filters = [
-    { label: "Type", value: typeFilter, set: setTypeFilter, options: optionsFrom(TYPES, yearTransactions.map((item) => item.type)) },
-    { label: "Category", value: categoryFilter, set: setCategoryFilter, options: optionsFrom(categories, yearTransactions.map((item) => item.category)) },
-    { label: "Account", value: accountFilter, set: setAccountFilter, options: optionsFrom(ACCOUNTS, yearTransactions.map((item) => item.account)) },
-  ];
-  const hasFilters = typeFilter !== ALL || categoryFilter !== ALL || accountFilter !== ALL || dateFilter.period !== DEFAULT_DATE_FILTER.period;
   const { rows: pagedRows, totalPages } = paginate(transactions, page, pageSize);
   const filteredTotals = useMemo(() => totalsOf(transactions), [transactions]);
   const pageTotals = totalsOf(pagedRows);
@@ -86,6 +46,15 @@ export default function TransactionsPage() {
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
+
+  // Changing a filter (here or on the other tab) jumps back to the first page.
+  const lastFilterKey = useRef(filterKey);
+  useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    changePage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterKey]);
 
   function changePage(nextPage: number, size = pageSize) {
     const safePage = Math.max(1, Math.min(nextPage, Math.ceil(transactions.length / size) || 1));
@@ -98,20 +67,6 @@ export default function TransactionsPage() {
     window.history.pushState({}, "", `${window.location.pathname}?${params.toString()}`);
   }
 
-  // Changing a filter jumps back to the first page.
-  function changeFilter(set: (value: string) => void, value: string) {
-    set(value);
-    changePage(1);
-  }
-
-  function clearFilters() {
-    setTypeFilter(ALL);
-    setCategoryFilter(ALL);
-    setAccountFilter(ALL);
-    setDateFilter(DEFAULT_DATE_FILTER);
-    changePage(1);
-  }
-
   return (
     <section className="panel transactionsPanel">
       <div className="sectionHeader">
@@ -120,21 +75,6 @@ export default function TransactionsPage() {
           <p>One row per money movement. Fill yellow columns only. Use Data.</p>
         </div>
       </div>
-      <SettingsFab title="Filters" active={hasFilters}>
-        <DateFilterControls value={dateFilter} onChange={(next) => { setDateFilter(next); changePage(1); }} />
-        {filters.map((filter) => (
-          <label key={filter.label}>
-            {filter.label}
-            <select value={filter.value} onChange={(e) => changeFilter(filter.set, e.target.value)}>
-              <option value={ALL}>All</option>
-              {filter.options.map((option) => <option key={option}>{option}</option>)}
-            </select>
-          </label>
-        ))}
-        {hasFilters && (
-          <button className="secondaryButton" type="button" onClick={clearFilters}>Clear filters</button>
-        )}
-      </SettingsFab>
       <div className="loanSummaryCards transactionTotals">
         <div><span>Transactions ({scopeLabel})</span><strong>{transactions.length}</strong></div>
         <div><span>Money in ({scopeLabel})</span><strong className="moneyIn">{money(filteredTotals.moneyIn)}</strong></div>

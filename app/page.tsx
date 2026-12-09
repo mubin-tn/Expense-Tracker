@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useData } from "./components/DataProvider";
-import type { Expense, PeriodOption } from "./lib/types";
+import type { Expense } from "./lib/types";
 import type { DateFilter } from "./lib/utils";
-import { dateFilterRange, EXPENSE_TYPES, filterByDate, filterByPeriod, getPeriodRange, INCOME_TYPES, money, periodOptions } from "./lib/utils";
+import { dateFilterRange, EXPENSE_TYPES, filterByDate, getPeriodRange, INCOME_TYPES, money } from "./lib/utils";
 import DateFilterControls from "./components/DateFilterControls";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -33,14 +33,17 @@ function totalsByCategory(rows: Expense[]) {
 export default function BalanceSummaryPage() {
   const { expenses } = useData();
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>("currentYear");
+  const [viewFilter, setViewFilter] = useState<DateFilter>({ period: "currentYear", from: "", to: "" });
 
-  // "Current year" shows the year picked in "Year to show".
-  const periodRange = useMemo(() => getPeriodRange(selectedPeriod, selectedYear), [selectedPeriod, selectedYear]);
-  const periodExpenses = useMemo(
-    () => filterByPeriod(expenses, selectedPeriod, selectedYear),
-    [expenses, selectedPeriod, selectedYear]
+  // "Current year" shows the year picked in "Year to show". Custom dates may leave either end open (null).
+  const periodRange = useMemo(
+    () => viewFilter.period === "currentYear" ? getPeriodRange("currentYear", selectedYear) : dateFilterRange(viewFilter),
+    [viewFilter, selectedYear]
   );
+  const periodExpenses = useMemo(() => expenses.filter((item) => {
+    const date = new Date(item.createdAt);
+    return (!periodRange.start || date >= periodRange.start) && (!periodRange.end || date <= periodRange.end);
+  }), [expenses, periodRange]);
 
   const [pieFilter, setPieFilter] = useState<PieFilter>({ period: FOLLOW_PAGE, from: "", to: "" });
   const pieExpenses = useMemo(
@@ -82,23 +85,36 @@ export default function BalanceSummaryPage() {
   const categoryTotals = useMemo(() => totalsByCategory(periodExpenses), [periodExpenses]);
   const pieCategoryTotals = useMemo(() => totalsByCategory(pieExpenses), [pieExpenses]);
 
-  const monthData = months.map((name, index) => {
-    const rows = periodExpenses.filter((item) => {
+  // Every month from the start of the period to its end. An open end of a custom
+  // range is taken from the earliest / latest transaction in it.
+  const monthData = useMemo(() => {
+    const times = periodExpenses.map((item) => new Date(item.createdAt).getTime());
+    const start = periodRange.start ?? (times.length ? new Date(Math.min(...times)) : new Date());
+    const end = periodRange.end ?? (times.length ? new Date(Math.max(...times)) : new Date());
+
+    const byMonth = new Map<string, Expense[]>();
+    for (const item of periodExpenses) {
       const date = new Date(item.createdAt);
-      return date.getFullYear() === periodRange.start.getFullYear()
-        ? date.getMonth() === index
-        : date.getFullYear() === periodRange.end.getFullYear() && date.getMonth() === index;
-    });
-    return {
-      name,
-      year: periodRange.start.getFullYear(),
-      income: rows.reduce((sum, item) => sum + (item.moneyIn || (INCOME_TYPES.includes(item.type) ? item.amount : 0)), 0),
-      expense: rows.reduce((sum, item) => sum + (item.moneyOut || (EXPENSE_TYPES.includes(item.type) ? item.amount : 0)), 0),
-    };
-  }).filter((_, index) =>
-    index >= periodRange.start.getMonth() && index <= periodRange.end.getMonth()
-    || periodRange.start.getFullYear() !== periodRange.end.getFullYear()
-  );
+      const key = `${date.getFullYear()}-${date.getMonth()}`;
+      byMonth.set(key, [...(byMonth.get(key) ?? []), item]);
+    }
+
+    const result = [];
+    for (let cursor = new Date(start.getFullYear(), start.getMonth(), 1); cursor <= end; cursor.setMonth(cursor.getMonth() + 1)) {
+      const year = cursor.getFullYear();
+      const month = cursor.getMonth();
+      const rows = byMonth.get(`${year}-${month}`) ?? [];
+      result.push({
+        key: `${year}-${month}`,
+        name: months[month],
+        year,
+        income: rows.reduce((sum, item) => sum + (item.moneyIn || (INCOME_TYPES.includes(item.type) ? item.amount : 0)), 0),
+        expense: rows.reduce((sum, item) => sum + (item.moneyOut || (EXPENSE_TYPES.includes(item.type) ? item.amount : 0)), 0),
+      });
+    }
+    return result;
+  }, [periodExpenses, periodRange]);
+  const spansYears = monthData.length > 0 && monthData[0].year !== monthData[monthData.length - 1].year;
 
   const chartMaximum = useMemo(() => {
     const highestValue = monthData.reduce((highest, month) => Math.max(highest, month.income, month.expense), 0);
@@ -149,15 +165,8 @@ export default function BalanceSummaryPage() {
       </section>
 
       <section className="controls">
-        <label>
-          View period
-          <select value={selectedPeriod} onChange={(e) => setSelectedPeriod(e.target.value as PeriodOption)}>
-            {periodOptions.map((period) => (
-              <option key={period.value} value={period.value}>{period.label}</option>
-            ))}
-          </select>
-        </label>
-        {selectedPeriod === "currentYear" && (
+        <DateFilterControls label="View period" value={viewFilter} onChange={setViewFilter} />
+        {viewFilter.period === "currentYear" && (
           <label>
             Year to show
             <input type="number" value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} />
@@ -175,7 +184,7 @@ export default function BalanceSummaryPage() {
               </thead>
               <tbody>
                 {monthData.map((month) => (
-                  <tr key={month.name}>
+                  <tr key={month.key}>
                     <td>{month.name} {month.year}</td>
                     <td>{month.income ? money(month.income) : "-"}</td>
                     <td>{month.expense ? money(month.expense) : "-"}</td>
@@ -207,12 +216,12 @@ export default function BalanceSummaryPage() {
         <h2>Income vs Expenses</h2>
         <div className="barChart">
           {monthData.map((month) => (
-            <div className="barMonth" key={month.name}>
+            <div className="barMonth" key={month.key}>
               <div className="bars">
                 <i className="incomeBar" style={{ height: barHeight(month.income) }} />
                 <i className="expenseBar" style={{ height: barHeight(month.expense) }} />
               </div>
-              <span>{month.name.slice(0, 3)}</span>
+              <span>{month.name.slice(0, 3)}{spansYears && ` ${String(month.year).slice(2)}`}</span>
             </div>
           ))}
         </div>

@@ -11,15 +11,17 @@ export default function DateFilterControls<Extra extends string = never>({
   value,
   onChange,
   extraOptions = [],
+  label = "Period",
 }: {
   value: Omit<DateFilter, "period"> & { period: DateFilter["period"] | Extra };
   onChange: (next: Omit<DateFilter, "period"> & { period: DateFilter["period"] | Extra }) => void;
   extraOptions?: { value: Extra; label: string }[];
+  label?: string;
 }) {
   return (
     <>
       <label>
-        Period
+        {label}
         <select value={value.period} onChange={(e) => onChange({ ...value, period: e.target.value as DateFilter["period"] | Extra })}>
           {extraOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           {periodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}

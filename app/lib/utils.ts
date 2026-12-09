@@ -50,6 +50,7 @@ export const byNewest = (a: Expense, b: Expense) =>
   new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
 
 export const periodOptions: { value: PeriodOption; label: string }[] = [
+  { value: "today", label: "Today" },
   { value: "currentMonth", label: "Current month" },
   { value: "lastMonth", label: "Last month" },
   { value: "last2Months", label: "Last 2 months" },
@@ -64,6 +65,11 @@ export const getPeriodRange = (period: PeriodOption, referenceYear = new Date().
   const year = period === "currentYear" ? referenceYear : now.getFullYear();
   const month = now.getMonth();
 
+  if (period === "today") {
+    const start = new Date(now.getFullYear(), month, now.getDate());
+    const end = new Date(now.getFullYear(), month, now.getDate(), 23, 59, 59, 999);
+    return { start, end, label: `Today, ${start.toLocaleDateString("en-GB")}` };
+  }
   if (period === "lastMonth") {
     const start = new Date(year, month - 1, 1);
     const end = new Date(year, month, 0, 23, 59, 59, 999);
