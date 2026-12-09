@@ -35,7 +35,8 @@ export default function BalanceSummaryPage() {
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>("currentYear");
 
-  const periodRange = useMemo(() => getPeriodRange(selectedPeriod), [selectedPeriod]);
+  // "Current year" shows the year picked in "Year to show".
+  const periodRange = useMemo(() => getPeriodRange(selectedPeriod, selectedYear), [selectedPeriod, selectedYear]);
   const periodExpenses = useMemo(
     () => filterByPeriod(expenses, selectedPeriod, selectedYear),
     [expenses, selectedPeriod, selectedYear]
@@ -47,7 +48,7 @@ export default function BalanceSummaryPage() {
     [expenses, periodExpenses, pieFilter]
   );
   const pieLabel = pieFilter.period === FOLLOW_PAGE
-    ? (selectedPeriod === "currentYear" ? String(selectedYear) : periodRange.label)
+    ? periodRange.label
     : dateFilterRange(pieFilter as DateFilter).label;
 
   const loansStillOwed = expenses.reduce((sum, item) => {
@@ -162,7 +163,6 @@ export default function BalanceSummaryPage() {
             <input type="number" value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} />
           </label>
         )}
-        <span className="periodLabel">{periodRange.label}</span>
       </section>
 
       <section className="middleGrid">
@@ -197,7 +197,7 @@ export default function BalanceSummaryPage() {
                 </div>
               ))
             ) : (
-              <p>No spending for current year</p>
+              <p>No spending for {periodRange.label}</p>
             )}
           </div>
         </div>

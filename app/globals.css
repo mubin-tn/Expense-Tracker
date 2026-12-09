@@ -267,6 +267,7 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 /* Quran: one floating ⚙ button opens every reading setting */
 .quranSettingsFab { position: fixed; right: 18px; bottom: 22px; z-index: 31; width: 54px; height: 54px; border: 0; border-radius: 50%; background: #214f91; color: white; font-size: 26px; line-height: 1; box-shadow: 0 6px 18px rgba(20, 40, 80, .35); cursor: pointer; }
 .quranSettingsFab:hover { background: #173d73; }
+.quranSettingsFab { touch-action: none; user-select: none; -webkit-user-select: none; }
 .quranSettingsFab.open { font-size: 20px; }
 .quranSettingsBackdrop { position: fixed; inset: 0; z-index: 29; background: rgba(15, 28, 48, .35); }
 .quranSettingsPanel { position: fixed; right: 18px; bottom: 88px; z-index: 30; width: min(320px, calc(100vw - 36px)); max-height: calc(100vh - 120px); overflow-y: auto; display: grid; gap: 12px; padding: 14px 16px 16px; background: white; border-radius: 12px; box-shadow: 0 10px 32px rgba(20, 40, 80, .28); font-size: 14px; color: #34435a; animation: quranSettingsIn .16s ease-out; }
