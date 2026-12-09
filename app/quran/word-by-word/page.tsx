@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BENGALI_TAFSIRS } from "../../lib/quran-tafsirs";
 import TafsirPanel from "../TafsirPanel";
 import { useQuran } from "../QuranProvider";
@@ -9,6 +9,41 @@ import { arabicNumber, banglaNumber, BoldToggle, FontSizeControl, QuranCredit, Q
 export default function WordByWordPage() {
   const { translations, settings, update, verses } = useQuran();
   const [tafsirKey, setTafsirKey] = useState<string | null>(null);
+  // Touch screens have no hover: tapping an ayah reveals its tafsir bar.
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+
+  // While scrolling, the ayah crossing a reading line is selected.
+  useEffect(() => {
+    let frame = 0;
+    const select = () => {
+      frame = 0;
+      const rows = versesRef.current?.querySelectorAll<HTMLElement>(".quranVerse");
+      if (!rows?.length) return;
+      // Near the bottom the last ayahs can't scroll up to the line, so the line
+      // slides down to meet them: 35% of the screen normally, 95% at the very end.
+      const height = window.innerHeight;
+      const remaining = document.documentElement.scrollHeight - (window.scrollY + height);
+      const slideZone = height * 0.6;
+      const progress = remaining < slideZone ? 1 - Math.max(remaining, 0) / slideZone : 0;
+      const line = height * (0.35 + 0.6 * progress);
+      let best: HTMLElement | null = null;
+      let bestDistance = Infinity;
+      for (const row of rows) {
+        const rect = row.getBoundingClientRect();
+        const distance = rect.top > line ? rect.top - line : rect.bottom < line ? line - rect.bottom : 0;
+        if (distance < bestDistance) { best = row; bestDistance = distance; }
+        if (distance === 0) break;
+      }
+      if (best?.dataset.key) setRevealedKey(best.dataset.key);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(select); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [verses]);
   // Swipe sideways to change surah.
   const versesRef = useRef<HTMLDivElement>(null);
   useSwipe(
@@ -52,7 +87,18 @@ export default function WordByWordPage() {
 
       <div ref={versesRef} className={`quranVerses ${scriptClass(settings.wordScript)}${settings.wordBold ? " quranBold" : ""}`} style={{ ["--word-font" as string]: `${settings.wordFontSize}px` }}>
         {verses.map((verse) => (
-          <article className="quranVerse" key={verse.key}>
+          <article
+            className={revealedKey === verse.key ? "quranVerse revealed" : "quranVerse"}
+            key={verse.key}
+            data-key={verse.key}
+            onPointerDown={(e) => { pointerStart.current = { x: e.clientX, y: e.clientY }; }}
+            onClick={(e) => {
+              // A drag to scroll ends in a click too; only a real tap reveals the bar.
+              const start = pointerStart.current;
+              if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+              setRevealedKey(verse.key);
+            }}
+          >
             <button
               type="button"
               className={tafsirKey === verse.key ? "tafsirBar active" : "tafsirBar"}

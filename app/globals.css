@@ -356,11 +356,13 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .tafsirBar { position: absolute; left: 14px; top: 12px; bottom: 12px; width: 16px; padding: 0; border: 2px solid #6dbb85; border-radius: 8px; background: #c4e8cf; cursor: pointer; transition: opacity .15s, background .15s; }
 .tafsirBar:hover { background: #a8d7b5; }
 .tafsirBar.active { opacity: 1; background: #25874c; border-color: #1b6b3b; }
-/* With a mouse, the bar stays hidden until you point at the ayah (or reach it with Tab).
-   Touch screens have no hover, so there it is always shown. */
-@media (hover: hover) {
-  .tafsirBar { opacity: 0; }
-  .quranVerse:hover .tafsirBar, .tafsirBar:focus-visible { opacity: 1; }
+/* The bar stays hidden until you click/tap the ayah or reach the bar with Tab.
+   The open ayah's bar stays visible. Only wide mouse screens also show it on
+   hover; on narrow screens hover would flash bars while scrolling. */
+.tafsirBar { opacity: 0; }
+.quranVerse.revealed .tafsirBar, .tafsirBar.active, .tafsirBar:focus-visible { opacity: 1; }
+@media (hover: hover) and (min-width: 801px) {
+  .quranVerse:hover .tafsirBar { opacity: 1; }
 }
 .tafsirBackdrop { position: fixed; inset: 0; z-index: 40; background: rgba(15, 28, 48, .4); }
 .tafsirPanel { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(520px, 100%); display: flex; flex-direction: column; background: white; box-shadow: -10px 0 30px rgba(15, 28, 48, .25); animation: tafsirIn .18s ease-out; }
