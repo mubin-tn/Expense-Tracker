@@ -2,10 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { useData } from "./components/DataProvider";
-import type { PeriodOption } from "./lib/types";
-import { EXPENSE_TYPES, filterByPeriod, getPeriodRange, INCOME_TYPES, money, periodOptions } from "./lib/utils";
+import type { Expense, PeriodOption } from "./lib/types";
+import type { DateFilter } from "./lib/utils";
+import { dateFilterRange, EXPENSE_TYPES, filterByDate, filterByPeriod, getPeriodRange, INCOME_TYPES, money, periodOptions } from "./lib/utils";
+import DateFilterControls from "./components/DateFilterControls";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** The pie chart follows the page's "View period" unless given its own dates. */
+const FOLLOW_PAGE = "page";
+type PieFilter = Omit<DateFilter, "period"> & { period: DateFilter["period"] | typeof FOLLOW_PAGE };
 
 const pieColors = [
   "#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f",
@@ -13,16 +19,36 @@ const pieColors = [
   "#6b77a4", "#b07aa1",
 ];
 
+/** Expense totals per category, largest first. */
+function totalsByCategory(rows: Expense[]) {
+  const totals: Record<string, number> = {};
+  rows
+    .filter((item) => EXPENSE_TYPES.includes(item.type))
+    .forEach((item) => {
+      totals[item.category] = (totals[item.category] ?? 0) + (item.moneyOut || item.amount);
+    });
+  return Object.entries(totals).sort((a, b) => b[1] - a[1]);
+}
+
 export default function BalanceSummaryPage() {
   const { expenses } = useData();
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>("thisYear");
+  const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>("currentYear");
 
   const periodRange = useMemo(() => getPeriodRange(selectedPeriod), [selectedPeriod]);
   const periodExpenses = useMemo(
     () => filterByPeriod(expenses, selectedPeriod, selectedYear),
     [expenses, selectedPeriod, selectedYear]
   );
+
+  const [pieFilter, setPieFilter] = useState<PieFilter>({ period: FOLLOW_PAGE, from: "", to: "" });
+  const pieExpenses = useMemo(
+    () => pieFilter.period === FOLLOW_PAGE ? periodExpenses : filterByDate(expenses, pieFilter as DateFilter),
+    [expenses, periodExpenses, pieFilter]
+  );
+  const pieLabel = pieFilter.period === FOLLOW_PAGE
+    ? (selectedPeriod === "currentYear" ? String(selectedYear) : periodRange.label)
+    : dateFilterRange(pieFilter as DateFilter).label;
 
   const loansStillOwed = expenses.reduce((sum, item) => {
     if (item.type === "Loan Taken") return sum + item.amount;
@@ -52,15 +78,8 @@ export default function BalanceSummaryPage() {
     return sum;
   }, 0);
 
-  const categoryTotals = useMemo(() => {
-    const totals: Record<string, number> = {};
-    periodExpenses
-      .filter((item) => EXPENSE_TYPES.includes(item.type))
-      .forEach((item) => {
-        totals[item.category] = (totals[item.category] ?? 0) + (item.moneyOut || item.amount);
-      });
-    return Object.entries(totals).sort((a, b) => b[1] - a[1]);
-  }, [periodExpenses]);
+  const categoryTotals = useMemo(() => totalsByCategory(periodExpenses), [periodExpenses]);
+  const pieCategoryTotals = useMemo(() => totalsByCategory(pieExpenses), [pieExpenses]);
 
   const monthData = months.map((name, index) => {
     const rows = periodExpenses.filter((item) => {
@@ -91,11 +110,11 @@ export default function BalanceSummaryPage() {
   }, [monthData]);
 
   const pieChart = useMemo(() => {
-    const total = categoryTotals.reduce((sum, [, value]) => sum + value, 0);
+    const total = pieCategoryTotals.reduce((sum, [, value]) => sum + value, 0);
     if (!total) return { total: 0, gradient: "conic-gradient(#e5e9ef 0 100%)", rows: [] };
 
     let cumulative = 0;
-    const rows = categoryTotals.map(([name, value], index) => {
+    const rows = pieCategoryTotals.map(([name, value], index) => {
       const percentage = (value / total) * 100;
       const start = cumulative;
       cumulative += percentage;
@@ -105,7 +124,7 @@ export default function BalanceSummaryPage() {
       `${row.color} ${row.start.toFixed(2)}% ${row.end.toFixed(2)}%`
     ).join(", ")})`;
     return { total, gradient, rows };
-  }, [categoryTotals]);
+  }, [pieCategoryTotals]);
 
   const barHeight = (value: number) => `${Math.min(100, Math.max(3, (value / chartMaximum) * 100))}%`;
 
@@ -137,7 +156,7 @@ export default function BalanceSummaryPage() {
             ))}
           </select>
         </label>
-        {selectedPeriod === "thisYear" && (
+        {selectedPeriod === "currentYear" && (
           <label>
             Year to show
             <input type="number" value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} />
@@ -178,7 +197,7 @@ export default function BalanceSummaryPage() {
                 </div>
               ))
             ) : (
-              <p>No spending for this year</p>
+              <p>No spending for current year</p>
             )}
           </div>
         </div>
@@ -203,7 +222,14 @@ export default function BalanceSummaryPage() {
       </section>
 
       <section className="chartCard pieChartCard panel">
-        <h2>Expense distribution <span>({periodRange.label})</span></h2>
+        <h2>Expense distribution <span>({pieLabel})</span></h2>
+        <div className="bankHeaderActions pieFilters">
+          <DateFilterControls
+            value={pieFilter}
+            onChange={setPieFilter}
+            extraOptions={[{ value: FOLLOW_PAGE, label: "Same as view period" }]}
+          />
+        </div>
         {pieChart.total > 0 ? (
           <div className="pieChartContent">
             <div className="pieChart" style={{ background: pieChart.gradient }} role="img" aria-label="Pie chart of expenses by category">
@@ -224,7 +250,7 @@ export default function BalanceSummaryPage() {
             </div>
           </div>
         ) : (
-          <p className="pieEmpty">No expense data for this period</p>
+          <p className="pieEmpty">No expense data for current period</p>
         )}
       </section>
     </>

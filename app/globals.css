@@ -138,7 +138,8 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 @media (max-width: 480px) { .prayerOptions { grid-template-columns: repeat(2, 1fr); }.prayerHeader { flex-direction: column; padding: 10px 12px; }.prayerDateLabel { width: 100%; }.prayerDateLabel input { width: 100%; }.tabList { grid-template-columns: repeat(3, 1fr); }.tab { font-size: 11px !important; } }
 .transactionFilters { flex-wrap: wrap; justify-content: flex-end; padding-top: 8px; }
 .transactionFilters select { min-width: 130px; }
-@media (max-width: 600px) { .transactionsPanel .sectionHeader { flex-direction: column; align-items: stretch; }.transactionFilters { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 10px 10px; }.transactionFilters select { min-width: 0; width: 100%; }.transactionFilters .secondaryButton { grid-column: 1 / -1; } }
+.transactionFilters input[type="date"] { min-width: 140px; }
+@media (max-width: 600px) { .transactionsPanel .sectionHeader { flex-direction: column; align-items: stretch; }.transactionFilters { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 10px 10px; }.transactionFilters select, .transactionFilters input[type="date"] { min-width: 0; width: 100%; }.transactionFilters .secondaryButton { grid-column: 1 / -1; } }
 .transactionsPanel tfoot td { font-weight: 700; background: #f7f9fc; border-top: 2px solid #dce3ec; }
 .transactionTotals { border-top: 1px solid #dce3ec; }
 .prayerDateNav { display: flex; align-items: stretch; gap: 4px; }
@@ -387,3 +388,18 @@ button, input, select { font: inherit; } button { cursor: pointer; }
   @keyframes tafsirUp { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
   .tafsirFoot small { display: none; }
 }
+
+/* Expense distribution: its own period / custom date filter under the title */
+.pieFilters { flex-wrap: wrap; padding: 10px 12px 0; }
+.pieFilters select { min-width: 170px; }
+.pieFilters input[type="date"] { border: 1px solid #ccd5e1; border-radius: 5px; padding: 6px 8px; }
+@media (max-width: 600px) {
+  .pieFilters { display: grid; grid-template-columns: 1fr 1fr; padding-right: 12px; }
+  .pieFilters label:first-child { grid-column: 1 / -1; }
+  .pieFilters select, .pieFilters input[type="date"] { min-width: 0; width: 100%; }
+}
+
+/* Shared ⚙ settings button: date pickers, Clear button, and a dot when filters are on */
+.quranSettingsPanel input[type="date"] { width: 100%; padding: 7px 8px; border: 1px solid #ccd5e1; border-radius: 6px; font-size: 14px; }
+.quranSettingsPanel > .secondaryButton { width: 100%; }
+.quranSettingsFab.hasDot::after { content: ""; position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: #ed754b; border: 2px solid white; }

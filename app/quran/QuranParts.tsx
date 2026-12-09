@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import SettingsFab from "../components/SettingsFab";
 import type { QuranScript } from "../lib/quran-types";
 import { useQuran } from "./QuranProvider";
 
@@ -129,43 +130,9 @@ export function QuranCredit({ showTranslation = false }: { showTranslation?: boo
   );
 }
 
-/**
- * One floating ⚙ button that opens all reading settings in a popup.
- * Closes on the backdrop, the ✕ button or Escape.
- */
+/** One floating ⚙ button that opens all reading settings in a popup. */
 export function QuranSettings({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  return (
-    <>
-      {open && <div className="quranSettingsBackdrop" onClick={() => setOpen(false)} />}
-      {open && (
-        <div className="quranSettingsPanel" role="dialog" aria-label="সেটিংস">
-          <div className="quranSettingsTitle">
-            <strong>সেটিংস</strong>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close settings">✕</button>
-          </div>
-          {children}
-        </div>
-      )}
-      <button
-        type="button"
-        className={open ? "quranSettingsFab open" : "quranSettingsFab"}
-        onClick={() => setOpen((value) => !value)}
-        aria-label="সেটিংস"
-        aria-expanded={open}
-        title="সেটিংস"
-      >
-        {open ? "✕" : "⚙"}
-      </button>
-    </>
-  );
+  return <SettingsFab title="সেটিংস">{children}</SettingsFab>;
 }
 
 /**

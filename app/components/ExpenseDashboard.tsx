@@ -64,7 +64,7 @@ const money = (value: number) =>
 
 const loanPeople: string[] = [];
 
-type PeriodOption = "currentMonth" | "lastMonth" | "last2Months" | "lastQuarter" | "currentQuarter" | "lastYear" | "thisYear";
+type PeriodOption = "currentMonth" | "lastMonth" | "last2Months" | "lastQuarter" | "currentQuarter" | "lastYear" | "currentYear";
 
 const periodOptions: { value: PeriodOption; label: string }[] = [
   { value: "currentMonth", label: "Current month" },
@@ -73,12 +73,12 @@ const periodOptions: { value: PeriodOption; label: string }[] = [
   { value: "lastQuarter", label: "Last quarter" },
   { value: "currentQuarter", label: "Current quarter" },
   { value: "lastYear", label: "Last year" },
-  { value: "thisYear", label: "This year" },
+  { value: "currentYear", label: "Current year" },
 ];
 
 const getPeriodRange = (period: PeriodOption, referenceYear = new Date().getFullYear()) => {
   const now = new Date();
-  const year = period === "thisYear" ? referenceYear : now.getFullYear();
+  const year = period === "currentYear" ? referenceYear : now.getFullYear();
   const month = now.getMonth();
 
   if (period === "lastMonth") {
@@ -161,7 +161,7 @@ export default function Home({ initialTab = "all" }: { initialTab?: DashboardTab
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>("thisYear");
+  const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>("currentYear");
   const [form, setForm] = useState({
     title: "",
     amount: "",
@@ -410,7 +410,7 @@ export default function Home({ initialTab = "all" }: { initialTab?: DashboardTab
   const yearExpenses = useMemo(
     () => expenses.filter((item) => {
       const date = new Date(item.createdAt);
-      if (selectedPeriod === "thisYear") return date.getFullYear() === selectedYear;
+      if (selectedPeriod === "currentYear") return date.getFullYear() === selectedYear;
       return date >= periodRange.start && date <= periodRange.end;
     }),
     [expenses, selectedPeriod, selectedYear, periodRange]
@@ -977,7 +977,7 @@ export default function Home({ initialTab = "all" }: { initialTab?: DashboardTab
                 ))}
               </select>
             </label>
-            {selectedPeriod === "thisYear" && (
+            {selectedPeriod === "currentYear" && (
               <label>
                 Year to show
                 <input
@@ -1033,7 +1033,7 @@ export default function Home({ initialTab = "all" }: { initialTab?: DashboardTab
                     </div>
                   ))
                 ) : (
-                  <p>No spending for this year</p>
+                  <p>No spending for current year</p>
                 )}
               </div>
             </div>

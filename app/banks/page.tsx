@@ -17,7 +17,7 @@ export default function BanksPage() {
   const [detailBank, setDetailBank] = useState<string | null>(null);
 
   // Bank totals cover the current calendar year.
-  const yearExpenses = useMemo(() => filterByPeriod(expenses, "thisYear"), [expenses]);
+  const yearExpenses = useMemo(() => filterByPeriod(expenses, "currentYear"), [expenses]);
 
   const bankSummary = useMemo(() => {
     return bankAccounts.map((bankName) => {

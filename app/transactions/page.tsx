@@ -4,13 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useData } from "../components/DataProvider";
 import Pagination from "../components/Pagination";
 import type { Expense } from "../lib/types";
-import { byNewest, categories, filterByPeriod, formatDate, LOAN_TYPES, money, PAGE_SIZES, paginate } from "../lib/utils";
+import type { DateFilter } from "../lib/utils";
+import { byNewest, categories, dateFilterRange, filterByDate, formatDate, LOAN_TYPES, money, PAGE_SIZES, paginate } from "../lib/utils";
+import DateFilterControls from "../components/DateFilterControls";
+import SettingsFab from "../components/SettingsFab";
 import { DeleteIcon, EditIcon } from "../components/Icons";
 import ConfirmDialog from "../components/ConfirmDialog";
 
 const ALL = "All";
 const TYPES = ["Expense", "Income", ...LOAN_TYPES, "Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"];
 const ACCOUNTS = ["Cash", "Bank"];
+const DEFAULT_DATE_FILTER: DateFilter = { period: "currentYear", from: "", to: "" };
 
 /** Known values first, then any extra values found in the data. */
 const optionsFrom = (known: string[], values: string[]) => Array.from(new Set([...known, ...values.filter(Boolean)]));
@@ -43,6 +47,7 @@ export default function TransactionsPage() {
   const [typeFilter, setTypeFilter] = useState(ALL);
   const [categoryFilter, setCategoryFilter] = useState(ALL);
   const [accountFilter, setAccountFilter] = useState(ALL);
+  const [dateFilter, setDateFilter] = useState<DateFilter>(DEFAULT_DATE_FILTER);
 
   // Keep page / pageSize in the URL so back/forward and reloads work.
   useEffect(() => {
@@ -56,8 +61,9 @@ export default function TransactionsPage() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  // Shows the current calendar year, newest first.
-  const yearTransactions = useMemo(() => filterByPeriod(expenses, "thisYear").sort(byNewest), [expenses]);
+  // Transactions inside the chosen period, newest first. A custom range may leave either end open.
+  const periodLabel = dateFilterRange(dateFilter).label;
+  const yearTransactions = useMemo(() => filterByDate(expenses, dateFilter).sort(byNewest), [expenses, dateFilter]);
   const transactions = useMemo(
     () => yearTransactions.filter((item) =>
       (typeFilter === ALL || item.type === typeFilter)
@@ -71,11 +77,11 @@ export default function TransactionsPage() {
     { label: "Category", value: categoryFilter, set: setCategoryFilter, options: optionsFrom(categories, yearTransactions.map((item) => item.category)) },
     { label: "Account", value: accountFilter, set: setAccountFilter, options: optionsFrom(ACCOUNTS, yearTransactions.map((item) => item.account)) },
   ];
-  const hasFilters = typeFilter !== ALL || categoryFilter !== ALL || accountFilter !== ALL;
+  const hasFilters = typeFilter !== ALL || categoryFilter !== ALL || accountFilter !== ALL || dateFilter.period !== DEFAULT_DATE_FILTER.period;
   const { rows: pagedRows, totalPages } = paginate(transactions, page, pageSize);
   const filteredTotals = useMemo(() => totalsOf(transactions), [transactions]);
   const pageTotals = totalsOf(pagedRows);
-  const scopeLabel = hasFilters ? "filtered" : "this year";
+  const scopeLabel = periodLabel;
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -102,6 +108,7 @@ export default function TransactionsPage() {
     setTypeFilter(ALL);
     setCategoryFilter(ALL);
     setAccountFilter(ALL);
+    setDateFilter(DEFAULT_DATE_FILTER);
     changePage(1);
   }
 
@@ -112,21 +119,22 @@ export default function TransactionsPage() {
           <h2>Transactions</h2>
           <p>One row per money movement. Fill yellow columns only. Use Data.</p>
         </div>
-        <div className="bankHeaderActions transactionFilters">
-          {filters.map((filter) => (
-            <label key={filter.label}>
-              {filter.label}
-              <select value={filter.value} onChange={(e) => changeFilter(filter.set, e.target.value)}>
-                <option value={ALL}>All</option>
-                {filter.options.map((option) => <option key={option}>{option}</option>)}
-              </select>
-            </label>
-          ))}
-          {hasFilters && (
-            <button className="secondaryButton" type="button" onClick={clearFilters}>Clear filters</button>
-          )}
-        </div>
       </div>
+      <SettingsFab title="Filters" active={hasFilters}>
+        <DateFilterControls value={dateFilter} onChange={(next) => { setDateFilter(next); changePage(1); }} />
+        {filters.map((filter) => (
+          <label key={filter.label}>
+            {filter.label}
+            <select value={filter.value} onChange={(e) => changeFilter(filter.set, e.target.value)}>
+              <option value={ALL}>All</option>
+              {filter.options.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </label>
+        ))}
+        {hasFilters && (
+          <button className="secondaryButton" type="button" onClick={clearFilters}>Clear filters</button>
+        )}
+      </SettingsFab>
       <div className="loanSummaryCards transactionTotals">
         <div><span>Transactions ({scopeLabel})</span><strong>{transactions.length}</strong></div>
         <div><span>Money in ({scopeLabel})</span><strong className="moneyIn">{money(filteredTotals.moneyIn)}</strong></div>
@@ -168,7 +176,7 @@ export default function TransactionsPage() {
               </tr>
             ))}
             {!transactions.length && (
-              <tr><td colSpan={9} className="emptyLoanSummary">{hasFilters ? "No transactions match these filters" : "No transactions yet"}</td></tr>
+              <tr><td colSpan={9} className="emptyLoanSummary">{expenses.length ? "No transactions match these filters" : "No transactions yet"}</td></tr>
             )}
           </tbody>
           {transactions.length > 0 && (
@@ -179,14 +187,6 @@ export default function TransactionsPage() {
                 <td className="moneyOut">{money(pageTotals.moneyOut)}</td>
                 <td colSpan={2}>Net <span className={netClass(pageTotals.net)}>{signed(pageTotals.net)}</span></td>
               </tr>
-              {totalPages > 1 && (
-                <tr>
-                  <td colSpan={5}>All pages ({transactions.length} {scopeLabel} rows)</td>
-                  <td className="moneyIn">{money(filteredTotals.moneyIn)}</td>
-                  <td className="moneyOut">{money(filteredTotals.moneyOut)}</td>
-                  <td colSpan={2}>Net <span className={netClass(filteredTotals.net)}>{signed(filteredTotals.net)}</span></td>
-                </tr>
-              )}
             </tfoot>
           )}
         </table>

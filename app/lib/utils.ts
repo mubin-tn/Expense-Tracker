@@ -56,12 +56,12 @@ export const periodOptions: { value: PeriodOption; label: string }[] = [
   { value: "lastQuarter", label: "Last quarter" },
   { value: "currentQuarter", label: "Current quarter" },
   { value: "lastYear", label: "Last year" },
-  { value: "thisYear", label: "This year" },
+  { value: "currentYear", label: "Current year" },
 ];
 
 export const getPeriodRange = (period: PeriodOption, referenceYear = new Date().getFullYear()) => {
   const now = new Date();
-  const year = period === "thisYear" ? referenceYear : now.getFullYear();
+  const year = period === "currentYear" ? referenceYear : now.getFullYear();
   const month = now.getMonth();
 
   if (period === "lastMonth") {
@@ -104,13 +104,42 @@ export const getPeriodRange = (period: PeriodOption, referenceYear = new Date().
   };
 };
 
-/** Expenses inside the chosen period. "thisYear" uses selectedYear. */
+/** Expenses inside the chosen period. "currentYear" uses selectedYear. */
 export const filterByPeriod = (expenses: Expense[], period: PeriodOption, selectedYear = new Date().getFullYear()) => {
   const range = getPeriodRange(period);
   return expenses.filter((item) => {
     const date = new Date(item.createdAt);
-    if (period === "thisYear") return date.getFullYear() === selectedYear;
+    if (period === "currentYear") return date.getFullYear() === selectedYear;
     return date >= range.start && date <= range.end;
+  });
+};
+
+/** A period from periodOptions, or "custom" with yyyy-mm-dd bounds (either may be empty). */
+export type DateFilter = { period: PeriodOption | "custom"; from: string; to: string };
+
+/** yyyy-mm-dd → local Date at the start (or end) of that day. */
+const dayBoundary = (value: string, end = false) => {
+  const [year, month, day] = value.split("-").map(Number);
+  return end ? new Date(year, month - 1, day, 23, 59, 59, 999) : new Date(year, month - 1, day);
+};
+const shortDate = (value: string) => dayBoundary(value).toLocaleDateString("en-GB");
+
+/** Start/end (null = open) and a display label for a DateFilter. */
+export const dateFilterRange = ({ period, from, to }: DateFilter) => {
+  if (period !== "custom") return getPeriodRange(period);
+  const label = from && to ? `${shortDate(from)} – ${shortDate(to)}`
+    : from ? `from ${shortDate(from)}`
+    : to ? `until ${shortDate(to)}`
+    : "all dates";
+  return { start: from ? dayBoundary(from) : null, end: to ? dayBoundary(to, true) : null, label };
+};
+
+/** Rows whose createdAt falls inside the DateFilter. */
+export const filterByDate = <T extends { createdAt: string }>(rows: T[], filter: DateFilter) => {
+  const { start, end } = dateFilterRange(filter);
+  return rows.filter((item) => {
+    const date = new Date(item.createdAt);
+    return (!start || date >= start) && (!end || date <= end);
   });
 };
 
