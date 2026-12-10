@@ -54,6 +54,7 @@ export const periodOptions: { value: PeriodOption; label: string }[] = [
   { value: "currentMonth", label: "Current month" },
   { value: "lastMonth", label: "Last month" },
   { value: "last2Months", label: "Last 2 months" },
+  { value: "last6Months", label: "Last 6 months" },
   { value: "lastQuarter", label: "Last quarter" },
   { value: "currentQuarter", label: "Current quarter" },
   { value: "lastYear", label: "Last year" },
@@ -79,6 +80,11 @@ export const getPeriodRange = (period: PeriodOption, referenceYear = new Date().
     const start = new Date(year, month - 2, 1);
     const end = new Date(year, month, 0, 23, 59, 59, 999);
     return { start, end, label: "Last 2 months" };
+  }
+  if (period === "last6Months") {
+    const start = new Date(year, month - 6, 1);
+    const end = new Date(year, month, 0, 23, 59, 59, 999);
+    return { start, end, label: "Last 6 months" };
   }
   if (period === "lastQuarter" || period === "currentQuarter") {
     const currentQuarterStart = Math.floor(month / 3) * 3;

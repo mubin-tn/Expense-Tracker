@@ -89,7 +89,18 @@ function Shell({ children }: { children: ReactNode }) {
           )}
           <div className="accountActions">
             <UserMenu />
-            {!hideAddButton && <button className="primary" onClick={openAdd}>+ Add transaction</button>}
+            {!hideAddButton && (
+              <button className="primary addTransactionButton" onClick={openAdd} aria-label="Add transaction" title="Add transaction">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M6 3h9l4 4v6" />
+                  <path d="M15 3v4h4" />
+                  <path d="M6 3v18h8" />
+                  <path d="M9 9h4M9 13h5M9 17h3" />
+                  <path d="M19 16v6M16 19h6" />
+                </svg>
+                <span>Add transaction</span>
+              </button>
+            )}
           </div>
         </div>
       </header>

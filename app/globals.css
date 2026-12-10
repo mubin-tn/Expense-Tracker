@@ -51,12 +51,6 @@ button, input, select { font: inherit; } button { cursor: pointer; }
 .bankHeaderActions select { min-width: 150px; border: 1px solid #ccd5e1; border-radius: 5px; padding: 7px 8px; }
 .pageTabs { max-width: 1180px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tabList { display: flex; gap: 4px; }.tab { border: 1px solid #ccd5e1; border-bottom: 0; background: #f7f9fc; color: #526176; border-radius: 7px 7px 0 0; padding: 9px 12px; font-weight: 700; }.tab.active { background: white; color: #214f91; border-color: #214f91; box-shadow: inset 0 -3px #214f91; }
-.pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-top: 1px solid #dde4ec; background: #fff; }
-.pagination label { display: flex; align-items: center; gap: 6px; color: #69758a; font-size: 12px; }
-.pagination select { border: 1px solid #ccd5e1; border-radius: 5px; padding: 6px 8px; }
-.pagination button { border: 1px solid #ccd5e1; border-radius: 5px; background: #fff; color: #214f91; padding: 7px 10px; font-weight: 700; }
-.pagination button:disabled { color: #aab3bf; cursor: not-allowed; }
-.pagination span { color: #69758a; font-size: 12px; }
 .pieChartCard { height: auto; min-height: 330px; }
 .pieChartContent { display: grid; grid-template-columns: 280px 1fr; align-items: center; gap: 28px; padding: 22px 26px; }
 .pieChart { width: 220px; height: 220px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; }
@@ -417,3 +411,154 @@ body:has(.modalBackdrop) .quranSettingsFab { display: none; }
 /* Balance Summary: custom From / To dates next to View period */
 .controls { flex-wrap: wrap; }
 .controls input[type="date"] { width: auto; min-width: 150px; }
+
+/* Bank transactions popup: ⚙ filters (Type, Money in / out) and filtered totals */
+.transactionDetailModal { display: flex; flex-direction: column; }
+.transactionDetailModal .tableWrap { flex: 1; min-height: 0; overflow: auto; }
+.modalHeadButtons { display: flex; align-items: center; gap: 8px; }
+.modalFilterButton { position: relative; font-size: 17px; line-height: 1; color: #214f91; }
+.transactionDetailModal .formHead .modalFilterButton.open { background: #214f91; color: white; }
+.modalFilterButton.hasDot::after { content: ""; position: absolute; top: 0; right: 0; width: 9px; height: 9px; border-radius: 50%; background: #ed754b; border: 2px solid white; }
+.modalFilters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #dde4ec; background: #f7f9fc; }
+.modalFilters label { display: grid; gap: 4px; color: #69758a; font-size: 12px; font-weight: 700; }
+.modalFilters select { min-width: 160px; padding: 7px 8px; border: 1px solid #ccd5e1; border-radius: 5px; background: white; }
+.modalTotals { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 16px; border-bottom: 1px solid #dde4ec; font-size: 13px; font-weight: 700; color: #4d5a6d; }
+@media (max-width: 600px) {
+  .modalFilters { display: grid; grid-template-columns: 1fr 1fr; }
+  .modalFilters select { min-width: 0; width: 100%; }
+  .modalFilters .secondaryButton { grid-column: 1 / -1; }
+}
+
+/* ───────── Balance Summary refresh ───────── */
+.bsSummary { max-width: 1180px; margin: 0 auto 14px; padding: 16px 18px 18px; background: white; border: 1px solid #e1e7ef; border-radius: 14px; box-shadow: 0 6px 24px rgba(23, 61, 115, .06); }
+.bsSectionHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.bsSectionHead h2 { margin: 0; color: #173d73; font-size: 20px; font-weight: 800; }
+.bsChip { padding: 4px 10px; border-radius: 999px; background: #eef3fa; color: #526176; font-size: 12px; font-weight: 700; }
+.bsStatGrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.bsStat { --tone: #214f91; --tint: #eaf1fb; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px; border: 1px solid #e6ebf2; border-radius: 12px; background: linear-gradient(180deg, white, #fbfcfe); transition: transform .15s, box-shadow .15s; }
+.bsStat:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23, 61, 115, .09); }
+.bsStat > div { min-width: 0; }
+.bsStatIcon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--tint); color: var(--tone); }
+.bsStatLabel { display: block; color: #6b778a; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bsStatValue { display: block; margin-top: 3px; color: #172033; font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bsStat.tone-blue { --tone: #2563eb; --tint: #e7efff; }
+.bsStat.tone-teal { --tone: #0f8a74; --tint: #e2f6f1; }
+.bsStat.tone-indigo { --tone: #5b4bd6; --tint: #ecebfd; }
+.bsStat.tone-red { --tone: #d14343; --tint: #fdecec; }
+.bsStat.tone-amber { --tone: #c27a0a; --tint: #fdf3e2; }
+.bsStat.highlight { border: 0; background: linear-gradient(135deg, #173d73, #2a5fa8); }
+.bsStat.highlight .bsStatIcon { background: rgba(255, 255, 255, .16); color: white; }
+.bsStat.highlight .bsStatLabel { color: rgba(255, 255, 255, .78); }
+.bsStat.highlight .bsStatValue { color: white; }
+.bsStat.highlight.negative { background: linear-gradient(135deg, #8f2424, #c43d3d); }
+
+.bsToolbar { align-items: center; gap: 14px; padding: 10px 14px; background: white; border: 1px solid #e1e7ef; border-radius: 12px; }
+.bsToolbar label { display: flex; align-items: center; gap: 8px; color: #526176; font-size: 13px; }
+.bsToolbar select, .bsToolbar input { margin-left: 0; padding: 8px 10px; border: 1px solid #ccd5e1; border-radius: 8px; background: #f7f9fc; color: #172033; font-weight: 700; }
+.bsToolbar select:focus, .bsToolbar input:focus { outline: none; border-color: #2a5fa8; box-shadow: 0 0 0 3px rgba(42, 95, 168, .15); }
+.bsToolbarLabel { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: #173d73; color: white; font-size: 12px; font-weight: 700; }
+
+.bsPeriodStrip { max-width: 1180px; margin: 0 auto 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.bsPeriodItem { padding: 12px 16px; background: white; border: 1px solid #e1e7ef; border-radius: 12px; }
+.bsPeriodItem span { display: block; color: #6b778a; font-size: 12px; font-weight: 700; }
+.bsPeriodItem strong { display: block; margin-top: 4px; font-size: 19px; font-weight: 800; color: #173d73; }
+.bsRateBar { display: block; height: 6px; margin-top: 8px; border-radius: 999px; background: #edf1f6; overflow: hidden; }
+.bsRateBar b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #22a06b, #4cc38a); }
+
+/* Panels fill their grid column instead of shrinking to the table */
+.bsGrid { gap: 14px; align-items: start; }
+.bsGrid .bsPanel { width: 100%; margin: 0; border-radius: 12px; overflow: hidden; border-color: #e1e7ef; box-shadow: 0 6px 24px rgba(23, 61, 115, .05); }
+.bsPanel h2 { padding: 12px 16px; }
+.bsMonthTable { font-size: 13px; }
+.bsMonthTable th { padding: 9px 12px; background: #f3f6fb; color: #526176; border: 0; border-bottom: 1px solid #e1e7ef; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.bsMonthTable td { padding: 9px 12px; border: 0; border-bottom: 1px solid #eef1f5; }
+.bsMonthTable tbody tr:nth-child(even) { background: white; }
+.bsMonthTable tbody tr:hover { background: #f7f9fc; }
+.bsMonthTable td:first-child { font-weight: 700; color: #26354d; }
+.bsMonthTable td small { color: #8a96a8; font-weight: 400; }
+.bsMonthTable tr.isEmpty td { color: #a3adbb; }
+.bsMonthTable tr.isCurrent td { background: #f0f5ff; }
+.bsMonthTable tr.isCurrent td:first-child { box-shadow: inset 3px 0 0 #2a5fa8; }
+.bsPill { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #e3f6ec; color: #13804f; font-weight: 700; }
+.bsPill.negative { background: #fdecec; color: #c62828; }
+
+.bsCategoryList { max-height: 432px; overflow-y: auto; padding: 6px 0; }
+.bsCategory { padding: 10px 16px; border-bottom: 1px solid #eef1f5; }
+.bsCategory:last-child { border-bottom: 0; }
+.bsCategoryTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bsCategoryTop span { display: flex; align-items: center; gap: 8px; color: #26354d; font-size: 14px; font-weight: 700; }
+.bsCategoryTop i { width: 10px; height: 10px; border-radius: 3px; }
+.bsCategoryTop strong { color: #172033; font-size: 14px; }
+.bsCategoryBar { height: 7px; margin: 7px 0 4px; border-radius: 999px; background: #edf1f6; overflow: hidden; }
+.bsCategoryBar b { display: block; height: 100%; border-radius: inherit; }
+.bsCategory small { color: #8a96a8; font-size: 11px; }
+.bsEmpty { margin: 0; padding: 24px 16px; color: #8490a2; text-align: center; }
+
+@media (max-width: 1000px) { .bsStatGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 800px) {
+  .bsPeriodStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bsToolbarLabel { display: none; }
+}
+@media (max-width: 600px) {
+  .bsSummary { padding: 14px 12px; }
+  .bsStatGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .bsStat { padding: 11px; gap: 9px; }
+  .bsStatIcon { width: 34px; height: 34px; border-radius: 9px; }
+  .bsStatValue { font-size: 15px; }
+  .bsToolbar { gap: 10px; }
+  .bsToolbar label { flex: 1 1 100%; justify-content: space-between; }
+  .bsToolbar select, .bsToolbar input { flex: 1; max-width: 220px; }
+  .bsPeriodItem strong { font-size: 16px; }
+}
+.modalFilters input[type="date"] { padding: 6px 8px; border: 1px solid #ccd5e1; border-radius: 5px; background: white; }
+@media (max-width: 600px) { .modalFilters label:first-child { grid-column: 1 / -1; } .modalFilters input[type="date"] { width: 100%; min-width: 0; } }
+
+/* Month by month and Spending by category share one height: the month table
+   sets it, the category list fills it and scrolls (at least 260px tall). */
+.bsGrid { align-items: stretch; }
+.bsGrid .bsPanel { display: flex; flex-direction: column; }
+.bsGrid .bsPanel > .tableWrap { flex: 1; }
+.bsGrid .bsPanel > .bsCategoryList { flex: 1; position: relative; min-height: 260px; max-height: none; padding: 0; }
+.bsCategoryList > .bsCategoryScroll { position: absolute; inset: 0; overflow-y: auto; padding: 6px 0; }
+@media (max-width: 800px) {
+  /* One column on phones: no shared height, keep the list a sensible size. */
+  .bsGrid .bsPanel > .bsCategoryList { min-height: 0; max-height: 432px; overflow-y: auto; }
+  .bsCategoryList > .bsCategoryScroll { position: static; }
+}
+
+/* Pagination: "Showing 1–10 of 615 items | 10 per page"  ·  « ‹ Previous 1 2 3 4 5 … 62 Next › » */
+.pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 12px 14px; border-top: 1px solid #e1e7ef; background: #fff; font-size: 14px; color: #5f6b7d; }
+.pageInfo { display: flex; align-items: center; gap: 14px; }
+.pageRange strong { color: #172033; font-weight: 700; }
+.pageDivider { width: 1px; height: 18px; background: #dde4ec; }
+.pageSize { display: flex; align-items: center; gap: 10px; }
+.pageSize select { appearance: none; -webkit-appearance: none; padding: 7px 30px 7px 12px; border: 1px solid #d5dce6; border-radius: 8px; color: #172033; font-size: 14px; cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23526176' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.pageSize select:focus { outline: none; border-color: #2a5fa8; box-shadow: 0 0 0 3px rgba(42, 95, 168, .15); }
+.pageControls { display: flex; align-items: center; gap: 4px; }
+.pageControls button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 36px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: #172033; font-size: 14px; font-weight: 500; cursor: pointer; transition: background .15s, color .15s; }
+.pageControls button:hover:not(:disabled):not(.active) { background: #eef3fa; }
+.pageControls button:disabled { color: #a3adbb; cursor: default; }
+.pageControls .pageEdge { font-size: 17px; }
+.pageControls .pageStep { padding: 0 12px; }
+.pageControls .pageStep > span[aria-hidden] { font-size: 18px; line-height: 1; }
+.pageControls .pageNumber.active { background: #173d73; color: white; font-weight: 700; box-shadow: 0 3px 8px rgba(23, 61, 115, .25); }
+.pageGap { min-width: 28px; text-align: center; color: #172033; font-weight: 700; letter-spacing: 1px; }
+@media (max-width: 700px) {
+  .pagination { justify-content: center; }
+  .pageInfo { width: 100%; justify-content: space-between; }
+  .pageControls { width: 100%; justify-content: center; gap: 2px; }
+  .pageControls .pageStepText, .pageControls .pageEdge { display: none; }
+  .pageControls button { min-width: 34px; height: 34px; padding: 0 6px; }
+}
+
+/* Add transaction button */
+.addTransactionButton { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.addTransactionButton svg { flex-shrink: 0; }
+@media (max-width: 480px) {
+  .addTransactionButton { padding: 9px; }
+  .addTransactionButton span { display: none; }
+}
+
+/* Pagination inside popups: stays pinned under the scrolling table */
+.transactionDetailModal > .pagination { flex-shrink: 0; padding: 10px 14px; }

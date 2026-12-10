@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Modal, { stopPropagation } from "../components/Modal";
+import Pagination, { usePagedRows } from "../components/Pagination";
 import type { PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus, RecitationKey } from "../lib/types";
-import { getLocalDateString } from "../lib/utils";
+import { getLocalDateString, PAGE_SIZES } from "../lib/utils";
 import { EditIcon } from "../components/Icons";
 
 const prayers: [PrayerKey, string][] = [
@@ -186,6 +187,7 @@ export default function PrayersPage() {
       })
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [records, period]);
+  const { pageRows: historyRows, pagination: historyPagination } = usePagedRows(filteredRecords, period);
 
   return (
     <>
@@ -288,7 +290,7 @@ export default function PrayersPage() {
                   <tr><th>Date</th><th>Fajr</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th><th>Quran</th><th>Action</th></tr>
                 </thead>
                 <tbody>
-                  {filteredRecords.map((record) => (
+                  {historyRows.map((record) => (
                     <tr key={record.id}>
                       <td>{new Date(`${dayOf(record)}T12:00:00`).toLocaleDateString("en-GB")}</td>
                       {prayers.map(([key]) => (
@@ -314,6 +316,7 @@ export default function PrayersPage() {
                 </tbody>
               </table>
             </div>
+            {filteredRecords.length > PAGE_SIZES[0] && <Pagination {...historyPagination} />}
           </div>
         </Modal>
       )}

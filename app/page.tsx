@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useData } from "./components/DataProvider";
 import type { Expense } from "./lib/types";
 import type { DateFilter } from "./lib/utils";
@@ -33,7 +33,7 @@ function totalsByCategory(rows: Expense[]) {
 export default function BalanceSummaryPage() {
   const { expenses } = useData();
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [viewFilter, setViewFilter] = useState<DateFilter>({ period: "currentYear", from: "", to: "" });
+  const [viewFilter, setViewFilter] = useState<DateFilter>({ period: "currentMonth", from: "", to: "" });
 
   // "Current year" shows the year picked in "Year to show". Custom dates may leave either end open (null).
   const periodRange = useMemo(
@@ -143,28 +143,35 @@ export default function BalanceSummaryPage() {
     return { total, gradient, rows };
   }, [pieCategoryTotals]);
 
+  const netWorth = bank + cash - loansStillOwed + loansOwedToMe;
+  const periodTotals = monthData.reduce(
+    (sum, month) => ({ income: sum.income + month.income, expense: sum.expense + month.expense, saved: sum.saved + month.income - month.expense }),
+    { income: 0, expense: 0, saved: 0 }
+  );
+  const categorySpend = categoryTotals.reduce((sum, [, value]) => sum + value, 0);
+  const today = new Date();
+  const currentMonthKey = `${today.getFullYear()}-${today.getMonth()}`;
+
   const barHeight = (value: number) => `${Math.min(100, Math.max(3, (value / chartMaximum) * 100))}%`;
 
   return (
     <>
-      <section className="summaryCard">
-        <div className="summaryTitle">
-          Summary <span>All time</span>
+      <section className="bsSummary">
+        <div className="bsSectionHead">
+          <h2>Summary</h2>
+          <span className="bsChip">All time</span>
         </div>
-        <div className="summaryGrid">
-          <div><span>Bank balance</span><strong>{money(bank)}</strong></div>
-          <div><span>Cash in hand</span><strong>{money(cash)}</strong></div>
-          <div><span>Total money</span><strong>{money(bank + cash)}</strong></div>
-          <div><span>Loans still owed</span><strong>{money(loansStillOwed)}</strong></div>
-          <div><span>Loans owed to me</span><strong>{money(loansOwedToMe)}</strong></div>
-          <div className="net">
-            <span>Net worth</span>
-            <strong>{money(bank + cash - loansStillOwed + loansOwedToMe)}</strong>
-          </div>
+        <div className="bsStatGrid">
+          <StatTile tone="blue" icon={<BankGlyph />} label="Bank balance" value={bank} />
+          <StatTile tone="teal" icon={<CashGlyph />} label="Cash in hand" value={cash} />
+          <StatTile tone="indigo" icon={<CoinsGlyph />} label="Total money" value={bank + cash} />
+          <StatTile tone="red" icon={<ArrowGlyph down />} label="Loans still owed" value={loansStillOwed} />
+          <StatTile tone="amber" icon={<ArrowGlyph />} label="Loans owed to me" value={loansOwedToMe} />
+          <StatTile tone="net" icon={<ChartGlyph />} label="Net worth" value={netWorth} highlight negative={netWorth < 0} />
         </div>
       </section>
 
-      <section className="controls">
+      <section className="controls bsToolbar">
         <DateFilterControls label="View period" value={viewFilter} onChange={setViewFilter} />
         {viewFilter.period === "currentYear" && (
           <label>
@@ -172,42 +179,84 @@ export default function BalanceSummaryPage() {
             <input type="number" value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} />
           </label>
         )}
+        <span className="bsToolbarLabel">{periodRange.label}</span>
       </section>
 
-      <section className="middleGrid">
-        <div className="panel monthlyPanel">
+      <section className="bsPeriodStrip">
+        <div className="bsPeriodItem">
+          <span>Income</span>
+          <strong className="moneyIn">{money(periodTotals.income)}</strong>
+        </div>
+        <div className="bsPeriodItem">
+          <span>Expenses</span>
+          <strong className="moneyOut">{money(periodTotals.expense)}</strong>
+        </div>
+        <div className="bsPeriodItem">
+          <span>Saved</span>
+          <strong className={periodTotals.saved < 0 ? "moneyOut" : "moneyIn"}>{money(periodTotals.saved)}</strong>
+        </div>
+        <div className="bsPeriodItem">
+          <span>Savings rate</span>
+          <strong>{periodTotals.income ? `${Math.round((periodTotals.saved / periodTotals.income) * 100)}%` : "-"}</strong>
+          {periodTotals.income > 0 && (
+            <i className="bsRateBar"><b style={{ width: `${Math.min(100, Math.max(0, (periodTotals.saved / periodTotals.income) * 100))}%` }} /></i>
+          )}
+        </div>
+      </section>
+
+      <section className="middleGrid bsGrid">
+        <div className="panel bsPanel">
           <h2>Month by month <span>({periodRange.label})</span></h2>
           <div className="tableWrap">
-            <table>
+            <table className="bsMonthTable">
               <thead>
-                <tr><th>Month</th><th>Income</th><th>Expenses</th><th>Saved / Expense</th></tr>
+                <tr><th>Month</th><th>Income</th><th>Expenses</th><th>Saved</th></tr>
               </thead>
               <tbody>
-                {monthData.map((month) => (
-                  <tr key={month.key}>
-                    <td>{month.name} {month.year}</td>
-                    <td>{month.income ? money(month.income) : "-"}</td>
-                    <td>{month.expense ? money(month.expense) : "-"}</td>
-                    <td>{month.income || month.expense ? money(month.income - month.expense) : "-"}</td>
-                  </tr>
-                ))}
+                {monthData.map((month) => {
+                  const saved = month.income - month.expense;
+                  const empty = !month.income && !month.expense;
+                  const classes = [empty && "isEmpty", month.key === currentMonthKey && "isCurrent"].filter(Boolean).join(" ");
+                  return (
+                    <tr key={month.key} className={classes || undefined}>
+                      <td>{month.name} <small>{month.year}</small></td>
+                      <td className={month.income ? "moneyIn" : ""}>{month.income ? money(month.income) : "–"}</td>
+                      <td className={month.expense ? "moneyOut" : ""}>{month.expense ? money(month.expense) : "–"}</td>
+                      <td>
+                        {empty ? "–" : (
+                          <span className={saved < 0 ? "bsPill negative" : "bsPill"}>{saved > 0 ? "+" : ""}{money(saved)}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         </div>
-        <div className="panel categoryPanel">
+        <div className="panel bsPanel">
           <h2>Spending by category <span>({periodRange.label})</span></h2>
-          <div className="categoryList">
-            {categoryTotals.length ? (
-              categoryTotals.map(([name, value]) => (
-                <div key={name}>
-                  <span>{name}</span>
-                  <strong>{money(value)}</strong>
-                </div>
-              ))
-            ) : (
-              <p>No spending for {periodRange.label}</p>
-            )}
+          <div className="bsCategoryList">
+            <div className="bsCategoryScroll">
+              {categoryTotals.length ? (
+                categoryTotals.map(([name, value], index) => {
+                  const share = categorySpend ? (value / categorySpend) * 100 : 0;
+                  const color = pieColors[index % pieColors.length];
+                  return (
+                    <div className="bsCategory" key={name}>
+                      <div className="bsCategoryTop">
+                        <span><i style={{ background: color }} />{name}</span>
+                        <strong>{money(value)}</strong>
+                      </div>
+                      <div className="bsCategoryBar"><b style={{ width: `${share}%`, background: color }} /></div>
+                      <small>{share.toFixed(1)}% of spending</small>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="bsEmpty">No spending for {periodRange.label}</p>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -265,3 +314,30 @@ export default function BalanceSummaryPage() {
     </>
   );
 }
+
+type Tone = "blue" | "teal" | "indigo" | "red" | "amber" | "net";
+
+/** One figure in the Summary: coloured icon, label and amount. */
+function StatTile({ tone, icon, label, value, highlight = false, negative = false }: {
+  tone: Tone; icon: ReactNode; label: string; value: number; highlight?: boolean; negative?: boolean;
+}) {
+  return (
+    <div className={`bsStat tone-${tone}${highlight ? " highlight" : ""}${negative ? " negative" : ""}`}>
+      <span className="bsStatIcon" aria-hidden="true">{icon}</span>
+      <div>
+        <span className="bsStatLabel">{label}</span>
+        <strong className="bsStatValue">{money(value)}</strong>
+      </div>
+    </div>
+  );
+}
+
+const glyph = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+const BankGlyph = () => <svg {...glyph}><path d="M3 10 12 4l9 6" /><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8" /><path d="M3 20h18" /></svg>;
+const CashGlyph = () => <svg {...glyph}><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></svg>;
+const CoinsGlyph = () => <svg {...glyph}><ellipse cx="9" cy="7" rx="5.5" ry="2.5" /><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7" /><path d="M9.5 16.3c.9.3 2 .5 3.2.5 3 0 5.5-1.1 5.5-2.5v-4" /><path d="M14.5 11.8c2.2.2 3.7.9 3.7 1.7" /></svg>;
+const ArrowGlyph = ({ down = false }: { down?: boolean }) => (
+  <svg {...glyph}>{down ? <><path d="M17 7 7 17" /><path d="M16 17H7V8" /></> : <><path d="M7 17 17 7" /><path d="M8 7h9v9" /></>}</svg>
+);
+const ChartGlyph = () => <svg {...glyph}><path d="M3 20h18" /><path d="m4 15 5-5 4 3 7-7" /><path d="M15 6h5v5" /></svg>;
+

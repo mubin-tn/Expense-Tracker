@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Expense } from "../lib/types";
 import { useData } from "../components/DataProvider";
 import ManageListModal from "../components/ManageListModal";
 import Pagination from "../components/Pagination";
@@ -66,6 +67,18 @@ export default function BanksPage() {
     [expenses, detailBank]
   );
 
+  // In / out from the chosen bank's side: a transfer is "in" for the receiving bank.
+  const bankDirection = useCallback((item: Expense) => {
+    if (item.type === "Bank to Bank Transfer") {
+      if (item.destinationBank === detailBank) return "in";
+      if (item.sourceBank === detailBank) return "out";
+      return null;
+    }
+    if (item.type === "Cash Withdraw") return "out";
+    if (item.type === "Cash Deposit") return "in";
+    return item.moneyIn ? "in" : item.moneyOut ? "out" : null;
+  }, [detailBank]);
+
   return (
     <>
       <section className="panel banksSummaryPanel">
@@ -130,6 +143,8 @@ export default function BanksPage() {
           subtitle={detailBank}
           transactions={detailTransactions}
           emptyText="No transactions for this bank"
+          filterable
+          direction={bankDirection}
           onClose={() => setDetailBank(null)}
         />
       )}

@@ -14,7 +14,7 @@ export type Expense = {
   createdAt: string;
 };
 
-export type PeriodOption = "today" | "currentMonth" | "lastMonth" | "last2Months" | "lastQuarter" | "currentQuarter" | "lastYear" | "currentYear";
+export type PeriodOption = "today" | "currentMonth" | "lastMonth" | "last2Months" | "last6Months" | "lastQuarter" | "currentQuarter" | "lastYear" | "currentYear";
 
 export type PrayerKey = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
 

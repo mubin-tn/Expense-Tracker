@@ -11,7 +11,7 @@ import { byNewest, categories, dateFilterRange, filterByDate, LOAN_TYPES, money 
 const ALL = "All";
 const TYPES = ["Expense", "Income", ...LOAN_TYPES, "Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"];
 const ACCOUNTS = ["Cash", "Bank"];
-const DEFAULT_DATE_FILTER: DateFilter = { period: "currentYear", from: "", to: "" };
+const DEFAULT_DATE_FILTER: DateFilter = { period: "currentMonth", from: "", to: "" };
 
 /** Known values first, then any extra values found in the data. */
 const optionsFrom = (known: string[], values: string[]) => Array.from(new Set([...known, ...values.filter(Boolean)]));
