@@ -5,6 +5,7 @@ import type { Expense } from "../lib/types";
 import { categories, getLocalDateString, LOAN_TYPES } from "../lib/utils";
 import Modal, { stopPropagation } from "./Modal";
 import SuggestInput from "./SuggestInput";
+import Spinner from "./Spinner";
 
 const BANK_ONLY_TYPES = ["Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"];
 // These types always use a category of the same name.
@@ -50,6 +51,8 @@ type Props = {
 
 export default function TransactionFormModal({ editing, bankAccounts, people, descriptions, notes, onClose, onSaved }: Props) {
   const [form, setForm] = useState(() => (editing ? formFromExpense(editing) : emptyForm()));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const singleBank = bankAccounts.length === 1 ? bankAccounts[0] : "";
 
   useEffect(() => {
@@ -68,13 +71,22 @@ export default function TransactionFormModal({ editing, bankAccounts, people, de
 
   async function save(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
     if (form.account === "Bank" && bankAccounts.length > 0 && !form.destinationBank && !form.sourceBank) return;
-    await fetch(editing ? `/api/expenses/${editing.id}` : "/api/expenses", {
-      method: editing ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    onSaved();
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(editing ? `/api/expenses/${editing.id}` : "/api/expenses", {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (!response.ok) throw new Error();
+      onSaved();
+    } catch {
+      setError("Could not save. Please try again.");
+      setSaving(false);
+    }
   }
 
   function changeType(type: string) {
@@ -203,8 +215,10 @@ export default function TransactionFormModal({ editing, bankAccounts, people, de
             </select>
           </label>
         )}
-        <button className="primary submit" type="submit">
-          {editing ? "Update transaction" : "Save transaction"}
+        {error && <p className="formError" role="alert">{error}</p>}
+        <button className="primary submit" type="submit" disabled={saving} aria-busy={saving}>
+          {saving && <Spinner />}
+          {saving ? "Saving…" : editing ? "Update transaction" : "Save transaction"}
         </button>
       </form>
     </Modal>

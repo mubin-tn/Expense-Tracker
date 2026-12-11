@@ -9,7 +9,6 @@ import { arabicNumber, banglaNumber, bismillahFor, BoldToggle, FontSizeControl, 
 const LAYOUTS = [
   { id: 1, name: "সৌদি ছাপা · ১৫ লাইন" },
   { id: 6, name: "ইন্দো-পাক · ১৫ লাইন" },
-  { id: 7, name: "ইন্দো-পাক · ১৬ লাইন" },
 ];
 
 /** First ayah of each juz (para) — the same in every printed layout. */
@@ -50,6 +49,23 @@ export default function HifzPage() {
     } catch {
       setError("পৃষ্ঠা খুঁজে পাওয়া যায়নি");
     }
+  }
+
+  // Switching mushaf keeps your place: open the page of the new mushaf that
+  // holds the first ayah of the page you are reading (page numbers differ).
+  async function changeMushaf(next: number) {
+    const verseKey = data?.lines.flatMap((line) => line.words).find((word) => word.verseKey)?.verseKey;
+    let nextPage = page;
+    if (verseKey) {
+      try {
+        const response = await fetch(`/api/quran/mushaf/${next}/locate?key=${verseKey}`);
+        const result = await response.json();
+        if (result.page) nextPage = result.page;
+      } catch {
+        // Keep the same page number if the ayah cannot be found.
+      }
+    }
+    update({ hifzMushaf: next, hifzPage: nextPage });
   }
 
   // Number of pages in this layout = page of the last ayah.
@@ -214,7 +230,7 @@ export default function HifzPage() {
         </label>
         <label>
           মুসহাফ
-          <select value={mushaf} onChange={(e) => update({ hifzMushaf: Number(e.target.value), hifzPage: 1 })}>
+          <select value={mushaf} onChange={(e) => changeMushaf(Number(e.target.value))}>
             {LAYOUTS.map((layout) => <option key={layout.id} value={layout.id}>{layout.name}</option>)}
           </select>
         </label>

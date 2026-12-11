@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Modal, { stopPropagation } from "./Modal";
 import ConfirmDialog from "./ConfirmDialog";
 import { DeleteIcon } from "./Icons";
+import Spinner from "./Spinner";
 
 type Props = {
   className: string;
@@ -27,13 +28,23 @@ type Props = {
 export default function ManageListModal(props: Props) {
   const [value, setValue] = useState("");
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const name = value.trim();
-    if (!name) return;
-    await props.onAdd(name);
-    setValue("");
+    if (!name || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await props.onAdd(name);
+      setValue("");
+    } catch {
+      setError("Could not add. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -47,7 +58,11 @@ export default function ManageListModal(props: Props) {
           {props.inputLabel}
           <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={props.placeholder} required />
         </label>
-        <button className="primary submit" type="submit">{props.submitLabel}</button>
+        {error && <p className="formError" role="alert">{error}</p>}
+        <button className="primary submit" type="submit" disabled={saving} aria-busy={saving}>
+          {saving && <Spinner />}
+          {saving ? "Adding…" : props.submitLabel}
+        </button>
         <div className={props.listClassName}>
           <h3>{props.listTitle}</h3>
           {props.items.length ? (

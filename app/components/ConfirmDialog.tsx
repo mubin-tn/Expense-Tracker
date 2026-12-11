@@ -2,6 +2,7 @@
 
 import { ReactNode, useEffect, useState } from "react";
 import Modal, { stopPropagation } from "./Modal";
+import Spinner from "./Spinner";
 
 type Props = {
   title: string;
@@ -45,7 +46,8 @@ export default function ConfirmDialog({ title, children, confirmLabel = "Delete"
         {error && <p className="confirmError">{error}</p>}
         <div className="confirmActions">
           <button type="button" className="secondaryButton" onClick={onClose} disabled={busy} autoFocus>Cancel</button>
-          <button type="button" className="dangerButton" onClick={confirm} disabled={busy}>
+          <button type="button" className="dangerButton" onClick={confirm} disabled={busy} aria-busy={busy}>
+            {busy && <Spinner />}
             {busy ? "Deleting…" : confirmLabel}
           </button>
         </div>

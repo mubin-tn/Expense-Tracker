@@ -52,6 +52,7 @@ export default function TransactionFiltersProvider({ children }: { children: Rea
   const [typeFilter, setTypeFilter] = useState(ALL);
   const [categoryFilter, setCategoryFilter] = useState(ALL);
   const [accountFilter, setAccountFilter] = useState(ALL);
+  const [moneyFilter, setMoneyFilter] = useState<typeof ALL | "in" | "out">(ALL);
   const [dateFilter, setDateFilter] = useState<DateFilter>(DEFAULT_DATE_FILTER);
 
   const periodLabel = dateFilterRange(dateFilter).label;
@@ -61,21 +62,23 @@ export default function TransactionFiltersProvider({ children }: { children: Rea
       (typeFilter === ALL || item.type === typeFilter)
       && (categoryFilter === ALL || item.category === categoryFilter)
       && (accountFilter === ALL || item.account === accountFilter)
+      && (moneyFilter === ALL || (moneyFilter === "in" ? item.moneyIn > 0 : item.moneyOut > 0))
     ),
-    [periodTransactions, typeFilter, categoryFilter, accountFilter]
+    [periodTransactions, typeFilter, categoryFilter, accountFilter, moneyFilter]
   );
   const filters = [
     { label: "Type", value: typeFilter, set: setTypeFilter, options: optionsFrom(TYPES, periodTransactions.map((item) => item.type)) },
     { label: "Category", value: categoryFilter, set: setCategoryFilter, options: optionsFrom(categories, periodTransactions.map((item) => item.category)) },
     { label: "Account", value: accountFilter, set: setAccountFilter, options: optionsFrom(ACCOUNTS, periodTransactions.map((item) => item.account)) },
   ];
-  const hasFilters = typeFilter !== ALL || categoryFilter !== ALL || accountFilter !== ALL || dateFilter.period !== DEFAULT_DATE_FILTER.period;
-  const filterKey = JSON.stringify([typeFilter, categoryFilter, accountFilter, dateFilter]);
+  const hasFilters = typeFilter !== ALL || categoryFilter !== ALL || accountFilter !== ALL || moneyFilter !== ALL || dateFilter.period !== DEFAULT_DATE_FILTER.period;
+  const filterKey = JSON.stringify([typeFilter, categoryFilter, accountFilter, moneyFilter, dateFilter]);
 
   function clearFilters() {
     setTypeFilter(ALL);
     setCategoryFilter(ALL);
     setAccountFilter(ALL);
+    setMoneyFilter(ALL);
     setDateFilter(DEFAULT_DATE_FILTER);
   }
 
@@ -101,6 +104,14 @@ export default function TransactionFiltersProvider({ children }: { children: Rea
             </select>
           </label>
         ))}
+        <label>
+          Money
+          <select value={moneyFilter} onChange={(e) => setMoneyFilter(e.target.value as typeof moneyFilter)}>
+            <option value={ALL}>All</option>
+            <option value="in">Money in</option>
+            <option value="out">Money out</option>
+          </select>
+        </label>
         {hasFilters && (
           <button className="secondaryButton" type="button" onClick={clearFilters}>Clear filters</button>
         )}

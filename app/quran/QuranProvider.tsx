@@ -20,7 +20,7 @@ export type QuranSettings = {
   // হিফজ
   hifzFontSize: number;
   hifzHide: boolean;
-  /** printed layout: 1 Saudi 15-line, 6 Indo-Pak 15-line, 7 Indo-Pak 16-line */
+  /** printed layout: 1 Saudi 15-line, 6 Indo-Pak 15-line */
   hifzMushaf: number;
   hifzPage: number;
   hifzScript: QuranScript;

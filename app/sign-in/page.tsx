@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import Spinner from "../components/Spinner";
 
 /** Only same-site paths are allowed as the post-login destination. */
 function nextPath() {
@@ -79,7 +80,8 @@ export default function SignInPage() {
 
         {error && <p className="authError" role="alert">{error}</p>}
 
-        <button className="primary submit" type="submit" disabled={busy}>
+        <button className="primary submit" type="submit" disabled={busy} aria-busy={busy}>
+          {busy && <Spinner />}
           {busy ? "Please wait…" : mode === "signIn" ? "Sign in" : "Create account"}
         </button>
       </form>
