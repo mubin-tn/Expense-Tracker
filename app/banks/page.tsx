@@ -11,7 +11,7 @@ import { ViewIcon } from "../components/Icons";
 import { ArrowGlyph, BankGlyph, ChartGlyph, StatSummary, StatTile } from "../components/StatTile";
 
 export default function BanksPage() {
-  const { expenses, bankAccounts, addBank, removeBank } = useData();
+  const { expenses, bankAccounts, defaultBank, setDefaultBank, addBank, removeBank } = useData();
   const [selectedBank, setSelectedBank] = useState("All Banks");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -142,6 +142,8 @@ export default function BanksPage() {
           onAdd={addBank}
           removeTitle="Delete this bank account?"
           onRemove={removeBank}
+          defaultItem={defaultBank}
+          onSetDefault={setDefaultBank}
           onClose={() => setShowBankForm(false)}
         />
       )}

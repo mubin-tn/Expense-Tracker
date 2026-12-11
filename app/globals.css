@@ -608,3 +608,10 @@ body:has(.modalBackdrop) .quranSettingsFab { display: none; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 1.6s; } }
 button[aria-busy="true"] { cursor: progress; opacity: .85; }
 .formError { margin: 0; padding: 8px 10px; border-radius: 6px; background: #fdecec; color: #b42323; font-size: 13px; }
+
+/* Default bank marker in Manage banks */
+.existingPeople li { gap: 8px; }
+.manageItemName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.defaultToggle { flex: none; padding: 4px 9px; border: 1px solid #ccd5e1; border-radius: 999px; background: white; color: #526176; font-size: 12px; font-weight: 700; cursor: pointer; }
+.defaultToggle:hover { border-color: #214f91; color: #214f91; }
+.defaultToggle.isDefault { border-color: #f0c46a; background: #fdf3e2; color: #a86607; }

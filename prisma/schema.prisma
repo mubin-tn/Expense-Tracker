@@ -38,9 +38,11 @@ model LoanPerson {
 }
 
 model BankAccount {
-  id     Int     @id @default(autoincrement())
-  name   String
-  userId String?
+  id        Int     @id @default(autoincrement())
+  name      String
+  /// Pre-selected in the transaction form when the account is Bank
+  isDefault Boolean @default(false)
+  userId    String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, name])

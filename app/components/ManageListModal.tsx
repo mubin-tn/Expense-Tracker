@@ -22,6 +22,9 @@ type Props = {
   removeTitle: string;
   onRemove: (name: string) => Promise<void>;
   onClose: () => void;
+  /** Optional "default" marker, e.g. the bank chosen first in the form. */
+  defaultItem?: string;
+  onSetDefault?: (name: string) => Promise<void>;
 };
 
 /** Shared "manage lenders/borrowers" and "manage banks" dialog. */
@@ -69,7 +72,14 @@ export default function ManageListModal(props: Props) {
             <ul>
               {props.items.map((item) => (
                 <li key={item}>
-                  {item}
+                  <span className="manageItemName">{item}</span>
+                  {props.onSetDefault && (
+                    props.defaultItem === item ? (
+                      <button type="button" className="defaultToggle isDefault" onClick={() => props.onSetDefault!("")} title="Default bank. Click to clear." aria-pressed="true">★ Default</button>
+                    ) : (
+                      <button type="button" className="defaultToggle" onClick={() => props.onSetDefault!(item)} title="Pick this bank first in the transaction form" aria-pressed="false">☆ Set default</button>
+                    )
+                  )}
                   <button type="button" className="delete" onClick={() => setPendingRemove(item)} aria-label={`${props.removeLabel}: ${item}`} title="Delete">
                     <DeleteIcon />
                   </button>

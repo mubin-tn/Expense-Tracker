@@ -27,6 +27,20 @@ export async function POST(req: Request) {
   return NextResponse.json(bank, { status: 201 });
 }
 
+/** PATCH { name } makes that bank the default; { name: "" } clears the default. */
+export async function PATCH(req: Request) {
+  const userId = await requireUser();
+  if (userId instanceof NextResponse) return userId;
+
+  const body = await req.json();
+  const name = String(body.name ?? "").trim();
+  await prisma.$transaction([
+    prisma.bankAccount.updateMany({ where: { userId, isDefault: true }, data: { isDefault: false } }),
+    ...(name ? [prisma.bankAccount.updateMany({ where: { userId, name }, data: { isDefault: true } })] : []),
+  ]);
+  return NextResponse.json({ defaultBank: name });
+}
+
 /** DELETE ?name=… removes the name from your list. Transactions that use it are kept. */
 export async function DELETE(req: Request) {
   const userId = await requireUser();

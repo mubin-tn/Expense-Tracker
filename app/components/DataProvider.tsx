@@ -7,6 +7,9 @@ import TransactionFormModal from "./TransactionFormModal";
 type DataContextValue = {
   expenses: Expense[];
   bankAccounts: string[];
+  /** Bank chosen first in the transaction form ("" = none). */
+  defaultBank: string;
+  setDefaultBank: (name: string) => Promise<void>;
   setBankAccounts: Dispatch<SetStateAction<string[]>>;
   loanPeople: string[];
   setLoanPeople: Dispatch<SetStateAction<string[]>>;
@@ -55,6 +58,7 @@ const uniqueNames = (rows: { name: string }[]) => Array.from(new Set(rows.map((r
 export default function DataProvider({ children }: { children: ReactNode }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [bankAccounts, setBankAccounts] = useState<string[]>([]);
+  const [defaultBank, setDefaultBankState] = useState("");
   const [loanPeople, setLoanPeople] = useState<string[]>([]);
   // undefined = dialog closed, null = adding, Expense = editing
   const [editing, setEditing] = useState<Expense | null | undefined>(undefined);
@@ -74,7 +78,11 @@ export default function DataProvider({ children }: { children: ReactNode }) {
       .then((data) => Array.isArray(data) && setLoanPeople(uniqueNames(data)))
       .catch(() => {});
     fetchJson("/api/bank-accounts")
-      .then((data) => Array.isArray(data) && setBankAccounts(uniqueNames(data)))
+      .then((data) => {
+        if (!Array.isArray(data)) return;
+        setBankAccounts(uniqueNames(data));
+        setDefaultBankState(data.find((row: { isDefault?: boolean }) => row.isDefault)?.name ?? "");
+      })
       .catch(() => {});
   }, []);
 
@@ -101,6 +109,16 @@ export default function DataProvider({ children }: { children: ReactNode }) {
   const value: DataContextValue = {
     expenses,
     bankAccounts,
+    defaultBank,
+    async setDefaultBank(name) {
+      const response = await fetch("/api/bank-accounts", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      if (!response.ok) throw new Error("Could not set default bank");
+      setDefaultBankState(name);
+    },
     setBankAccounts,
     loanPeople,
     setLoanPeople,
@@ -115,6 +133,7 @@ export default function DataProvider({ children }: { children: ReactNode }) {
     async removeBank(name) {
       await deleteName("/api/bank-accounts", name);
       setBankAccounts((banks) => banks.filter((bank) => bank !== name));
+      setDefaultBankState((current) => (current === name ? "" : current));
     },
     async removePerson(name) {
       await deleteName("/api/loan-people", name);
@@ -137,6 +156,7 @@ export default function DataProvider({ children }: { children: ReactNode }) {
           key={editing?.id ?? "new"}
           editing={editing}
           bankAccounts={bankAccounts}
+          defaultBank={defaultBank}
           people={personOptions}
           descriptions={descriptions}
           notes={notes}
