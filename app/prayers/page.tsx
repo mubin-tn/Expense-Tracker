@@ -6,6 +6,7 @@ import Pagination, { usePagedRows } from "../components/Pagination";
 import type { PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus, RecitationKey } from "../lib/types";
 import { getLocalDateString, PAGE_SIZES } from "../lib/utils";
 import { EditIcon } from "../components/Icons";
+import { BookGlyph, CalendarGlyph, ChartGlyph, CrossGlyph, MosqueGlyph, PeopleGlyph, StatSummary, StatTile } from "../components/StatTile";
 
 const prayers: [PrayerKey, string][] = [
   ["fajr", "Fajr"],
@@ -187,11 +188,41 @@ export default function PrayersPage() {
       })
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [records, period]);
+  // Summary of the chosen period: every prayer of every saved day counts once.
+  const stats = useMemo(() => {
+    const count = { mosque: 0, jamat: 0, alone: 0, kaja: 0, no: 0, quranDays: 0 };
+    for (const record of filteredRecords) {
+      for (const [key] of prayers) {
+        const status = record[key];
+        if (status && status !== "na") count[status] += 1;
+      }
+      if (record.recitation?.some((key) => !isNoneOption(key))) count.quranDays += 1;
+    }
+    const marked = count.mosque + count.jamat + count.alone + count.kaja + count.no;
+    const onTime = count.mosque + count.jamat + count.alone;
+    return { ...count, marked, rate: marked ? Math.round((onTime / marked) * 100) : null };
+  }, [filteredRecords]);
   const { pageRows: historyRows, pagination: historyPagination } = usePagedRows(filteredRecords, period);
 
   return (
     <>
-      <section className="panel prayerPanel">
+      <StatSummary
+        title="Prayers"
+        chip={
+          <select className="bsChipSelect" value={period} onChange={(e) => setPeriod(e.target.value as PrayerPeriod)} aria-label="Prayer summary period">
+            {prayerPeriodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        }
+      >
+        <StatTile tone="indigo" icon={<CalendarGlyph />} label="Days tracked" value={String(filteredRecords.length)} />
+        <StatTile tone="teal" icon={<MosqueGlyph />} label="In mosque" value={String(stats.mosque)} />
+        <StatTile tone="blue" icon={<PeopleGlyph />} label="With jamat" value={String(stats.jamat)} />
+        <StatTile tone="red" icon={<CrossGlyph />} label="Missed" value={String(stats.no)} />
+        <StatTile tone="amber" icon={<BookGlyph />} label="Quran days" value={String(stats.quranDays)} />
+        <StatTile tone="net" icon={<ChartGlyph />} label="Prayed on time" value={stats.rate === null ? "–" : `${stats.rate}%`} highlight negative={stats.rate !== null && stats.rate < 50} />
+      </StatSummary>
+
+      <section className="panel bsTablePanel prayerPanel">
         <div className="sectionHeader prayerHeader">
           <div>
             <h2>Prayer Tracker</h2>

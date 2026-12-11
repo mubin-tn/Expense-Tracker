@@ -562,3 +562,42 @@ body:has(.modalBackdrop) .quranSettingsFab { display: none; }
 
 /* Pagination inside popups: stays pinned under the scrolling table */
 .transactionDetailModal > .pagination { flex-shrink: 0; padding: 10px 14px; }
+
+/* ===== Shared page look (from Balance Summary) ===== */
+.bsStatGrid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bsStatGrid.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bsChipSelect { margin: -4px -6px; padding: 3px 22px 3px 6px; border: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23526176' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 4px center; color: inherit; font: inherit; appearance: none; cursor: pointer; }
+.bsChipSelect:focus-visible { outline: 2px solid #2a5fa8; border-radius: 6px; }
+
+.bsToolbarText { color: #526176; font-size: 13px; }
+.bsToolbarText strong { color: #173d73; }
+.bsToolbarAction { margin-left: auto; padding: 8px 12px; border-radius: 8px; }
+
+/* Table cards */
+.panel.bsTablePanel { margin-bottom: 14px; border-color: #e1e7ef; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 24px rgba(23, 61, 115, .05); }
+.bsTablePanel > h2, .bsTablePanel .sectionHeader h2 { padding: 12px 16px; }
+.bsTablePanel table, .transactionDetailModal table { font-size: 13px; }
+.bsTablePanel th, .transactionDetailModal th { padding: 10px 12px; background: #f3f6fb; color: #526176; border: 0; border-bottom: 1px solid #e1e7ef; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.bsTablePanel td, .transactionDetailModal td { padding: 9px 12px; border: 0; border-bottom: 1px solid #eef1f5; }
+.bsTablePanel tbody tr:nth-child(even), .transactionDetailModal tbody tr:nth-child(even) { background: white; }
+.bsTablePanel tbody tr:hover, .transactionDetailModal tbody tr:hover { background: #f7f9fc; }
+.bsTablePanel tfoot td { background: #f3f6fb; border-top: 1px solid #e1e7ef; border-bottom: 0; font-weight: 800; color: #26354d; }
+.bsTablePanel .pagination { border-top-color: #e1e7ef; }
+
+.bsPill.neutral { background: #eef1f5; color: #627086; }
+.bsPill.warn { background: #fdf3e2; color: #a86607; }
+.bsTag { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #eef3fa; color: #34507a; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.bsPerson { display: inline-flex; align-items: center; gap: 9px; color: #26354d; font-weight: 700; }
+.bsPerson i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e7efff; color: #2563eb; font-style: normal; font-size: 12px; font-weight: 800; }
+.bsPerson.bank i { border-radius: 8px; background: #ecebfd; color: #5b4bd6; }
+.bsPerson.bank svg { width: 16px; height: 16px; }
+
+@media (max-width: 800px) {
+  .bsStatGrid.cols-4, .bsStatGrid.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1000px) and (min-width: 801px) {
+  .bsStatGrid.cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .bsToolbarAction { margin-left: 0; width: 100%; }
+}

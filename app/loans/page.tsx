@@ -7,6 +7,7 @@ import Pagination from "../components/Pagination";
 import TransactionListModal from "../components/TransactionListModal";
 import { byNewest, LOAN_TYPES, money, paginate } from "../lib/utils";
 import { ViewIcon } from "../components/Icons";
+import { ArrowGlyph, ChartGlyph, CheckGlyph, StatSummary, StatTile } from "../components/StatTile";
 
 const personOf = (item: { person?: string; title: string }) => (item.person || item.title || "Unknown").trim();
 
@@ -48,6 +49,11 @@ export default function LoansPage() {
     setPageSize(size);
   }
 
+  const owedByMe = loanSummary.reduce((sum, row) => sum + Math.max(0, row.owedByMe), 0);
+  const owedToMe = loanSummary.reduce((sum, row) => sum + Math.max(0, row.owedToMe), 0);
+  const netPosition = owedToMe - owedByMe;
+  const openCount = loanSummary.filter((row) => row.owedByMe > 0 || row.owedToMe > 0).length;
+
   const totalOf = (type: string) => expenses.filter((item) => item.type === type).reduce((sum, item) => sum + item.amount, 0);
 
   const selectedTransactions = useMemo(
@@ -57,39 +63,42 @@ export default function LoansPage() {
 
   return (
     <>
-      <section className="panel loansSummaryPanel">
-        <div className="sectionHeader loanHeader">
-          <div>
-            <h2>Loans Summary</h2>
-            <p>Borrowed and lent amounts grouped by lender or borrower.</p>
-          </div>
-          <div className="summaryHeaderActions">
-            <button className="secondaryButton" type="button" onClick={() => setShowPeopleForm(true)}>Manage lenders / borrowers</button>
-          </div>
-        </div>
-        <div className="loanSummaryCards">
-          <div><span>Total borrowed</span><strong>{money(totalOf("Loan Taken"))}</strong></div>
-          <div><span>Loan repayments</span><strong>{money(totalOf("Loan Repayment"))}</strong></div>
-          <div><span>Total lent</span><strong>{money(totalOf("Loan Given"))}</strong></div>
-          <div><span>Amounts returned</span><strong>{money(totalOf("Loan Returned"))}</strong></div>
-        </div>
+      <StatSummary title="Loans" chip="All time">
+        <StatTile tone="red" icon={<ArrowGlyph down />} label="Total borrowed" value={totalOf("Loan Taken")} />
+        <StatTile tone="teal" icon={<CheckGlyph />} label="Repaid by me" value={totalOf("Loan Repayment")} />
+        <StatTile tone="red" icon={<ArrowGlyph down />} label="I still owe" value={owedByMe} />
+        <StatTile tone="amber" icon={<ArrowGlyph />} label="Total lent" value={totalOf("Loan Given")} />
+        <StatTile tone="teal" icon={<CheckGlyph />} label="Returned to me" value={totalOf("Loan Returned")} />
+        <StatTile tone="net" icon={<ChartGlyph />} label="Net position" value={netPosition} highlight negative={netPosition < 0} />
+      </StatSummary>
+
+      <section className="controls bsToolbar">
+        <span className="bsToolbarText"><strong>{loanSummary.length}</strong> people · <strong>{openCount}</strong> with open balances</span>
+        <button className="secondaryButton bsToolbarAction" type="button" onClick={() => setShowPeopleForm(true)}>Manage lenders / borrowers</button>
+      </section>
+
+      <section className="panel bsTablePanel loansSummaryPanel">
+        <h2>Lenders and borrowers</h2>
         <div className="tableWrap">
           <table>
             <thead><tr><th>Person</th><th>Loan Taken</th><th>Repaid</th><th>I Owe</th><th>Loan Given</th><th>Returned to Me</th><th>Owed to Me</th><th>Status</th><th>View</th></tr></thead>
             <tbody>
-              {pagedRows.map((row) => (
-                <tr key={row.name}>
-                  <td><strong>{row.name}</strong></td>
-                  <td>{money(row.taken)}</td>
-                  <td>{money(row.repaid)}</td>
-                  <td className="moneyOut">{row.owedByMe > 0 ? money(row.owedByMe) : "-"}</td>
-                  <td>{money(row.given)}</td>
-                  <td>{money(row.returned)}</td>
-                  <td className="moneyIn">{row.owedToMe > 0 ? money(row.owedToMe) : "-"}</td>
-                  <td>{row.owedByMe > 0 && row.owedToMe > 0 ? "Both" : row.owedByMe > 0 ? "I owe" : row.owedToMe > 0 ? "Owes me" : "Settled"}</td>
-                  <td><button type="button" className="viewTransactionsButton" onClick={() => setSelectedPerson(row.name)} aria-label={`View transactions with ${row.name}`} title="View transactions"><ViewIcon /></button></td>
-                </tr>
-              ))}
+              {pagedRows.map((row) => {
+                const status = row.owedByMe > 0 && row.owedToMe > 0 ? ["Both", "warn"] : row.owedByMe > 0 ? ["I owe", "negative"] : row.owedToMe > 0 ? ["Owes me", ""] : ["Settled", "neutral"];
+                return (
+                  <tr key={row.name}>
+                    <td><span className="bsPerson"><i aria-hidden="true">{row.name.charAt(0).toUpperCase()}</i>{row.name}</span></td>
+                    <td>{money(row.taken)}</td>
+                    <td>{money(row.repaid)}</td>
+                    <td className="moneyOut">{row.owedByMe > 0 ? money(row.owedByMe) : "–"}</td>
+                    <td>{money(row.given)}</td>
+                    <td>{money(row.returned)}</td>
+                    <td className="moneyIn">{row.owedToMe > 0 ? money(row.owedToMe) : "–"}</td>
+                    <td><span className={`bsPill ${status[1]}`}>{status[0]}</span></td>
+                    <td><button type="button" className="viewTransactionsButton" onClick={() => setSelectedPerson(row.name)} aria-label={`View transactions with ${row.name}`} title="View transactions"><ViewIcon /></button></td>
+                  </tr>
+                );
+              })}
               {!loanSummary.length && <tr><td colSpan={9} className="emptyLoanSummary">No loan transactions yet</td></tr>}
             </tbody>
           </table>

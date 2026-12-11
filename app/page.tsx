@@ -1,11 +1,12 @@
 "use client";
 
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useData } from "./components/DataProvider";
 import type { Expense } from "./lib/types";
 import type { DateFilter } from "./lib/utils";
 import { dateFilterRange, EXPENSE_TYPES, filterByDate, getPeriodRange, INCOME_TYPES, money } from "./lib/utils";
 import DateFilterControls from "./components/DateFilterControls";
+import { ArrowGlyph, BankGlyph, CashGlyph, ChartGlyph, CoinsGlyph, StatSummary, StatTile } from "./components/StatTile";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -156,20 +157,14 @@ export default function BalanceSummaryPage() {
 
   return (
     <>
-      <section className="bsSummary">
-        <div className="bsSectionHead">
-          <h2>Summary</h2>
-          <span className="bsChip">All time</span>
-        </div>
-        <div className="bsStatGrid">
-          <StatTile tone="blue" icon={<BankGlyph />} label="Bank balance" value={bank} />
-          <StatTile tone="teal" icon={<CashGlyph />} label="Cash in hand" value={cash} />
-          <StatTile tone="indigo" icon={<CoinsGlyph />} label="Total money" value={bank + cash} />
-          <StatTile tone="red" icon={<ArrowGlyph down />} label="Loans still owed" value={loansStillOwed} />
-          <StatTile tone="amber" icon={<ArrowGlyph />} label="Loans owed to me" value={loansOwedToMe} />
-          <StatTile tone="net" icon={<ChartGlyph />} label="Net worth" value={netWorth} highlight negative={netWorth < 0} />
-        </div>
-      </section>
+      <StatSummary title="Summary" chip="All time">
+        <StatTile tone="blue" icon={<BankGlyph />} label="Bank balance" value={bank} />
+        <StatTile tone="teal" icon={<CashGlyph />} label="Cash in hand" value={cash} />
+        <StatTile tone="indigo" icon={<CoinsGlyph />} label="Total money" value={bank + cash} />
+        <StatTile tone="red" icon={<ArrowGlyph down />} label="Loans still owed" value={loansStillOwed} />
+        <StatTile tone="amber" icon={<ArrowGlyph />} label="Loans owed to me" value={loansOwedToMe} />
+        <StatTile tone="net" icon={<ChartGlyph />} label="Net worth" value={netWorth} highlight negative={netWorth < 0} />
+      </StatSummary>
 
       <section className="controls bsToolbar">
         <DateFilterControls label="View period" value={viewFilter} onChange={setViewFilter} />
@@ -314,30 +309,3 @@ export default function BalanceSummaryPage() {
     </>
   );
 }
-
-type Tone = "blue" | "teal" | "indigo" | "red" | "amber" | "net";
-
-/** One figure in the Summary: coloured icon, label and amount. */
-function StatTile({ tone, icon, label, value, highlight = false, negative = false }: {
-  tone: Tone; icon: ReactNode; label: string; value: number; highlight?: boolean; negative?: boolean;
-}) {
-  return (
-    <div className={`bsStat tone-${tone}${highlight ? " highlight" : ""}${negative ? " negative" : ""}`}>
-      <span className="bsStatIcon" aria-hidden="true">{icon}</span>
-      <div>
-        <span className="bsStatLabel">{label}</span>
-        <strong className="bsStatValue">{money(value)}</strong>
-      </div>
-    </div>
-  );
-}
-
-const glyph = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-const BankGlyph = () => <svg {...glyph}><path d="M3 10 12 4l9 6" /><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8" /><path d="M3 20h18" /></svg>;
-const CashGlyph = () => <svg {...glyph}><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></svg>;
-const CoinsGlyph = () => <svg {...glyph}><ellipse cx="9" cy="7" rx="5.5" ry="2.5" /><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7" /><path d="M9.5 16.3c.9.3 2 .5 3.2.5 3 0 5.5-1.1 5.5-2.5v-4" /><path d="M14.5 11.8c2.2.2 3.7.9 3.7 1.7" /></svg>;
-const ArrowGlyph = ({ down = false }: { down?: boolean }) => (
-  <svg {...glyph}>{down ? <><path d="M17 7 7 17" /><path d="M16 17H7V8" /></> : <><path d="M7 17 17 7" /><path d="M8 7h9v9" /></>}</svg>
-);
-const ChartGlyph = () => <svg {...glyph}><path d="M3 20h18" /><path d="m4 15 5-5 4 3 7-7" /><path d="M15 6h5v5" /></svg>;
-

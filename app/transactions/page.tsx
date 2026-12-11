@@ -7,6 +7,7 @@ import type { Expense } from "../lib/types";
 import { formatDate, money, PAGE_SIZES, paginate } from "../lib/utils";
 import { DeleteIcon, EditIcon } from "../components/Icons";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { ArrowGlyph, ChartGlyph, ListGlyph, StatSummary, StatTile } from "../components/StatTile";
 import { netClass, signed, totalsOf, useTransactionFilters } from "./TransactionFilters";
 
 function readPaginationFromUrl() {
@@ -68,19 +69,15 @@ export default function TransactionsPage() {
   }
 
   return (
-    <section className="panel transactionsPanel">
-      <div className="sectionHeader">
-        <div>
-          <h2>Transactions</h2>
-          <p>One row per money movement. Fill yellow columns only. Use Data.</p>
-        </div>
-      </div>
-      <div className="loanSummaryCards transactionTotals">
-        <div><span>Transactions ({scopeLabel})</span><strong>{transactions.length}</strong></div>
-        <div><span>Money in ({scopeLabel})</span><strong className="moneyIn">{money(filteredTotals.moneyIn)}</strong></div>
-        <div><span>Money out ({scopeLabel})</span><strong className="moneyOut">{money(filteredTotals.moneyOut)}</strong></div>
-        <div><span>Net balance ({scopeLabel})</span><strong className={netClass(filteredTotals.net)}>{signed(filteredTotals.net)}</strong></div>
-      </div>
+    <>
+    <StatSummary title="Transactions" chip={scopeLabel} columns={4}>
+      <StatTile tone="indigo" icon={<ListGlyph />} label="Transactions" value={String(transactions.length)} />
+      <StatTile tone="teal" icon={<ArrowGlyph down />} label="Money in" value={filteredTotals.moneyIn} />
+      <StatTile tone="red" icon={<ArrowGlyph />} label="Money out" value={filteredTotals.moneyOut} />
+      <StatTile tone="net" icon={<ChartGlyph />} label="Net balance" value={signed(filteredTotals.net)} highlight negative={filteredTotals.net < 0} />
+    </StatSummary>
+    <section className="panel bsTablePanel transactionsPanel">
+      <h2>All transactions <span>({scopeLabel})</span></h2>
       <div className="tableWrap">
         <table>
           <thead>
@@ -101,7 +98,7 @@ export default function TransactionsPage() {
               <tr key={item.id}>
                 <td>{formatDate(item.createdAt)}</td>
                 <td>{item.title}</td>
-                <td>{item.type}</td>
+                <td><span className="bsTag">{item.type}</span></td>
                 <td>{item.category}</td>
                 <td>{item.account}</td>
                 <td className="moneyIn">{item.moneyIn ? money(item.moneyIn) : ""}</td>
@@ -151,5 +148,6 @@ export default function TransactionsPage() {
         </ConfirmDialog>
       )}
     </section>
+    </>
   );
 }

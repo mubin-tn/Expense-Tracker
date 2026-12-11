@@ -6,6 +6,7 @@ import { useData } from "../../components/DataProvider";
 import Pagination from "../../components/Pagination";
 import { money, paginate } from "../../lib/utils";
 import { netClass, signed, totalsOf, useTransactionFilters } from "../TransactionFilters";
+import { ArrowGlyph, CalendarGlyph, ChartGlyph, StatSummary, StatTile } from "../../components/StatTile";
 
 /** Local calendar day as yyyy-mm-dd (sorts correctly as text). */
 const dayKey = (value: string) => {
@@ -59,19 +60,15 @@ export default function DailyTransactionsPage() {
   }
 
   return (
-    <section className="panel transactionsPanel">
-      <div className="sectionHeader">
-        <div>
-          <h2>Day by day</h2>
-          <p>Money in and out per day, using the same filters as All transactions. Tap a day to see its transactions.</p>
-        </div>
-      </div>
-      <div className="loanSummaryCards transactionTotals">
-        <div><span>Days with transactions ({periodLabel})</span><strong>{days.length}</strong></div>
-        <div><span>Money in ({periodLabel})</span><strong className="moneyIn">{money(totals.moneyIn)}</strong></div>
-        <div><span>Money out ({periodLabel})</span><strong className="moneyOut">{money(totals.moneyOut)}</strong></div>
-        <div><span>Net balance ({periodLabel})</span><strong className={netClass(totals.net)}>{signed(totals.net)}</strong></div>
-      </div>
+    <>
+    <StatSummary title="Day by day" chip={periodLabel} columns={4}>
+      <StatTile tone="indigo" icon={<CalendarGlyph />} label="Days with transactions" value={String(days.length)} />
+      <StatTile tone="teal" icon={<ArrowGlyph down />} label="Money in" value={totals.moneyIn} />
+      <StatTile tone="red" icon={<ArrowGlyph />} label="Money out" value={totals.moneyOut} />
+      <StatTile tone="net" icon={<ChartGlyph />} label="Net balance" value={signed(totals.net)} highlight negative={totals.net < 0} />
+    </StatSummary>
+    <section className="panel bsTablePanel transactionsPanel">
+      <h2>Money in and out per day <span>(tap a day to see its transactions)</span></h2>
       <div className="tableWrap">
         <table className="dailyTable">
           <thead>
@@ -89,7 +86,7 @@ export default function DailyTransactionsPage() {
               return (
                 <tr key={day.key} className="dailyRow" onClick={() => openDay(day.key)} title="Show this day's transactions">
                   <td><strong>{label.date}</strong> <span className="dailyWeekday">{label.weekday}</span></td>
-                  <td>{day.count}</td>
+                  <td><span className="bsTag">{day.count}</span></td>
                   <td className="moneyIn">{day.moneyIn ? money(day.moneyIn) : ""}</td>
                   <td className="moneyOut">{day.moneyOut ? money(day.moneyOut) : ""}</td>
                   <td className={netClass(day.net)}>{signed(day.net)}</td>
@@ -121,5 +118,6 @@ export default function DailyTransactionsPage() {
         onChange={(next, size = pageSize) => { setPageSize(size); setPage(Math.max(1, Math.min(next, Math.ceil(days.length / size) || 1))); }}
       />
     </section>
+    </>
   );
 }

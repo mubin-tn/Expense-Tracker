@@ -8,6 +8,7 @@ import Pagination from "../components/Pagination";
 import TransactionListModal from "../components/TransactionListModal";
 import { byNewest, filterByPeriod, money, paginate } from "../lib/utils";
 import { ViewIcon } from "../components/Icons";
+import { ArrowGlyph, BankGlyph, ChartGlyph, StatSummary, StatTile } from "../components/StatTile";
 
 export default function BanksPage() {
   const { expenses, bankAccounts, addBank, removeBank } = useData();
@@ -48,6 +49,11 @@ export default function BanksPage() {
   }, [bankAccounts, yearExpenses, selectedBank]);
 
   const { rows: pagedRows, totalPages } = paginate(bankSummary, page, pageSize);
+  const totals = bankSummary.reduce(
+    (sum, row) => ({ moneyIn: sum.moneyIn + row.moneyIn, moneyOut: sum.moneyOut + row.moneyOut, net: sum.net + row.net }),
+    { moneyIn: 0, moneyOut: 0, net: 0 }
+  );
+  const year = new Date().getFullYear();
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -81,33 +87,36 @@ export default function BanksPage() {
 
   return (
     <>
-      <section className="panel banksSummaryPanel">
-        <div className="sectionHeader banksHeader">
-          <div>
-            <h2>Banks Summary</h2>
-            <p>Money movement grouped by bank account.</p>
-          </div>
-          <div className="bankHeaderActions">
-            <label>
-              Choose bank
-              <select value={selectedBank} onChange={(e) => setSelectedBank(e.target.value)}>
-                <option>All Banks</option>
-                {bankAccounts.map((bank) => <option key={bank}>{bank}</option>)}
-              </select>
-            </label>
-            <button className="secondaryButton" type="button" onClick={() => setShowBankForm(true)}>Manage banks</button>
-          </div>
-        </div>
+      <StatSummary title="Banks" chip={`Current year (${year})`} columns={4}>
+        <StatTile tone="indigo" icon={<BankGlyph />} label={selectedBank === "All Banks" ? "Bank accounts" : "Bank account"} value={selectedBank === "All Banks" ? String(bankAccounts.length) : selectedBank} />
+        <StatTile tone="teal" icon={<ArrowGlyph down />} label="Money in" value={totals.moneyIn} />
+        <StatTile tone="red" icon={<ArrowGlyph />} label="Money out" value={totals.moneyOut} />
+        <StatTile tone="net" icon={<ChartGlyph />} label="Net movement" value={totals.net} highlight negative={totals.net < 0} />
+      </StatSummary>
+
+      <section className="controls bsToolbar">
+        <label>
+          Choose bank
+          <select value={selectedBank} onChange={(e) => setSelectedBank(e.target.value)}>
+            <option>All Banks</option>
+            {bankAccounts.map((bank) => <option key={bank}>{bank}</option>)}
+          </select>
+        </label>
+        <button className="secondaryButton bsToolbarAction" type="button" onClick={() => setShowBankForm(true)}>Manage banks</button>
+      </section>
+
+      <section className="panel bsTablePanel banksSummaryPanel">
+        <h2>Money movement by bank <span>({year})</span></h2>
         <div className="tableWrap">
           <table>
             <thead><tr><th>Bank</th><th>Money In</th><th>Money Out</th><th>Net Movement</th><th>View</th></tr></thead>
             <tbody>
               {pagedRows.map((row) => (
                 <tr key={row.name}>
-                  <td><strong>{row.name}</strong></td>
+                  <td><span className="bsPerson bank"><i aria-hidden="true"><BankGlyph /></i>{row.name}</span></td>
                   <td className="moneyIn">{money(row.moneyIn)}</td>
                   <td className="moneyOut">{money(row.moneyOut)}</td>
-                  <td>{money(row.net)}</td>
+                  <td><span className={`bsPill${row.net < 0 ? " negative" : row.net === 0 ? " neutral" : ""}`}>{row.net > 0 ? "+" : ""}{money(row.net)}</span></td>
                   <td><button type="button" className="viewTransactionsButton" onClick={() => setDetailBank(row.name)} aria-label={`View ${row.name} transactions`} title="View transactions"><ViewIcon /></button></td>
                 </tr>
               ))}
