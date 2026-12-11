@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useData } from "./components/DataProvider";
 import type { Expense } from "./lib/types";
 import type { DateFilter } from "./lib/utils";
-import { dateFilterRange, EXPENSE_TYPES, filterByDate, getPeriodRange, INCOME_TYPES, money } from "./lib/utils";
+import { dateFilterRange, EXPENSE_TYPES, filterByDate, formatDate, getPeriodRange, INCOME_TYPES, money } from "./lib/utils";
 import DateFilterControls from "./components/DateFilterControls";
 import { ArrowGlyph, BankGlyph, CashGlyph, ChartGlyph, CoinsGlyph, StatSummary, StatTile } from "./components/StatTile";
 
@@ -55,18 +55,26 @@ export default function BalanceSummaryPage() {
     ? periodRange.label
     : dateFilterRange(pieFilter as DateFilter).label;
 
-  const loansStillOwed = expenses.reduce((sum, item) => {
+  // Balances are running totals: everything up to the end of the view period,
+  // so a short period (e.g. Current month) still starts from the real balance.
+  const balanceExpenses = useMemo(
+    () => periodRange.end ? expenses.filter((item) => new Date(item.createdAt) <= periodRange.end!) : expenses,
+    [expenses, periodRange]
+  );
+  const balanceAsOf = periodRange.end && periodRange.end < new Date() ? `As of ${formatDate(periodRange.end.toISOString())}` : "Up to today";
+
+  const loansStillOwed = balanceExpenses.reduce((sum, item) => {
     if (item.type === "Loan Taken") return sum + item.amount;
     if (item.type === "Loan Repayment") return sum - item.amount;
     return sum;
   }, 0);
-  const loansOwedToMe = expenses.reduce((sum, item) => {
+  const loansOwedToMe = balanceExpenses.reduce((sum, item) => {
     if (item.type === "Loan Given") return sum + item.amount;
     if (item.type === "Loan Returned") return sum - item.amount;
     return sum;
   }, 0);
 
-  const bank = periodExpenses.reduce((sum, item) => {
+  const bank = balanceExpenses.reduce((sum, item) => {
     if (item.type === "Cash Withdraw") return sum - item.amount;
     if (item.type === "Cash Deposit") return sum + item.amount;
     if (item.type === "Loan Taken" || item.type === "Income") return item.account === "Bank" ? sum + item.amount : sum;
@@ -75,7 +83,7 @@ export default function BalanceSummaryPage() {
     return sum;
   }, 0);
 
-  const cash = periodExpenses.reduce((sum, item) => {
+  const cash = balanceExpenses.reduce((sum, item) => {
     if (item.type === "Cash Withdraw") return sum + item.amount;
     if (item.type === "Cash Deposit") return sum - item.amount;
     if (item.type === "Loan Taken" || item.type === "Income" || item.type === "Loan Returned") return item.account !== "Bank" ? sum + item.amount : sum;
@@ -157,7 +165,7 @@ export default function BalanceSummaryPage() {
 
   return (
     <>
-      <StatSummary title="Summary" chip="All time">
+      <StatSummary title="Summary" chip={balanceAsOf}>
         <StatTile tone="blue" icon={<BankGlyph />} label="Bank balance" value={bank} />
         <StatTile tone="teal" icon={<CashGlyph />} label="Cash in hand" value={cash} />
         <StatTile tone="indigo" icon={<CoinsGlyph />} label="Total money" value={bank + cash} />
