@@ -6,70 +6,75 @@ import ManageListModal from "../components/ManageListModal";
 import Pagination from "../components/Pagination";
 import TransactionListModal from "../components/TransactionListModal";
 import type { DateFilter } from "../lib/utils";
-import { byNewest, dateFilterRange, LOAN_TYPES, money, paginate } from "../lib/utils";
+import { byNewest, dateFilterRange, money, paginate } from "../lib/utils";
+import { byMostOwed, isLoan, loanTotals, personOf, summarizeLoans, type PersonLoan } from "../lib/loans";
 import DateFilterControls from "../components/DateFilterControls";
 import { ViewIcon } from "../components/Icons";
 import { ArrowGlyph, ChartGlyph, CheckGlyph, StatSummary, StatTile } from "../components/StatTile";
 
-const personOf = (item: { person?: string; title: string }) => (item.person || item.title || "Unknown").trim();
+/** The one-line answer for a person: who owes whom, and how much. */
+function headline(row: PersonLoan): { text: string; tone: string } {
+  switch (row.status) {
+    case "owe": return { text: `You owe ${money(row.iMustPay)}`, tone: "negative" };
+    case "owed": return { text: `Owes you ${money(row.theyMustPay)}`, tone: "" };
+    case "overpaidByMe": return { text: `You overpaid ${money(row.theyMustPay)}`, tone: "warn" };
+    case "overpaidByThem": return { text: `They overpaid ${money(row.iMustPay)}`, tone: "warn" };
+    default: return { text: Math.abs(row.owe) > 0.005 ? "Settled · both sides even out" : "Settled", tone: "neutral" };
+  }
+}
+
+/**
+ * How much has been cleared so far, using the same netted amount as the
+ * headline. Hidden once settled or overpaid: the headline says it all then.
+ */
+function progress(row: PersonLoan) {
+  if (row.status !== "owe" && row.status !== "owed") return null;
+  const of = row.total.taken + row.total.given;
+  if (!of) return null;
+  const cleared = Math.max(0, of - row.iMustPay - row.theyMustPay);
+  const verb = !row.total.given ? "Repaid" : !row.total.taken ? "Returned" : "Cleared";
+  return { percent: Math.min(100, (cleared / of) * 100), label: `${verb} ${money(cleared)} of ${money(of)}` };
+}
+
+/** A money cell; zero shows "–" on wide screens and is hidden on phone cards. */
+function Amount({ label, value, className = "" }: { label: string; value: number; className?: string }) {
+  const zero = Math.abs(value) < 0.005;
+  const overpaid = value < -0.005;
+  return (
+    <td data-label={label} className={[className, zero && "zeroCell", overpaid && "overpaid"].filter(Boolean).join(" ")}>
+      {zero ? "–" : overpaid ? `${money(-value)} overpaid` : money(value)}
+    </td>
+  );
+}
 
 export default function LoansPage() {
-  const { expenses, loanPeople, addPerson, removePerson } = useData();
+  const { expenses, loanPeople, addPerson, removePerson, openAdd } = useData();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [hideSettled, setHideSettled] = useState(false);
   const [showPeopleForm, setShowPeopleForm] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<string | null>(null);
-  // Borrowed / repaid / lent / returned cover this period; what is still owed is all time.
+  // Borrowed / repaid / lent / returned cover this period; balances are as of its end.
   const [period, setPeriod] = useState<DateFilter>({ period: "currentMonth", from: "", to: "" });
   const range = useMemo(() => dateFilterRange(period), [period]);
-  const inPeriod = (value: string) => {
-    const date = new Date(value);
-    return (!range.start || date >= range.start) && (!range.end || date <= range.end);
-  };
 
-  const loanExpenses = useMemo(() => expenses.filter((item) => LOAN_TYPES.includes(item.type)), [expenses]);
+  const loanExpenses = useMemo(() => expenses.filter((item) => isLoan(item.type)), [expenses]);
+  const people = useMemo(() => summarizeLoans(loanExpenses, range).sort(byMostOwed), [loanExpenses, range]);
+  const shown = useMemo(() => hideSettled ? people.filter((row) => row.status !== "settled") : people, [people, hideSettled]);
+  const totals = loanTotals(people);
+  const openCount = people.filter((row) => row.status !== "settled").length;
+  const periodSum = (key: keyof PersonLoan["period"]) => people.reduce((sum, row) => sum + row.period[key], 0);
 
-  const loanSummary = useMemo(() => {
-    const empty = { taken: 0, repaid: 0, given: 0, returned: 0 };
-    const people = new Map<string, { name: string; period: typeof empty; allTime: typeof empty }>();
-    for (const item of loanExpenses) {
-      const name = personOf(item);
-      const row = people.get(name) ?? { name, period: { ...empty }, allTime: { ...empty } };
-      const key = ({ "Loan Taken": "taken", "Loan Repayment": "repaid", "Loan Given": "given", "Loan Returned": "returned" } as const)[item.type as "Loan Taken"];
-      if (key) {
-        row.allTime[key] += item.amount;
-        if (inPeriod(item.createdAt)) row.period[key] += item.amount;
-      }
-      people.set(name, row);
-    }
-    return Array.from(people.values()).map((row) => ({
-      name: row.name,
-      ...row.period,
-      owedByMe: row.allTime.taken - row.allTime.repaid,
-      owedToMe: row.allTime.given - row.allTime.returned,
-    })).sort((a, b) => a.name.localeCompare(b.name));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loanExpenses, range]);
-
-  const { rows: pagedRows, totalPages } = paginate(loanSummary, page, pageSize);
+  const { rows: pagedRows, totalPages } = paginate(shown, page, pageSize);
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
 
   function changePage(nextPage: number, size = pageSize) {
-    setPage(Math.max(1, Math.min(nextPage, Math.ceil(loanSummary.length / size) || 1)));
+    setPage(Math.max(1, Math.min(nextPage, Math.ceil(shown.length / size) || 1)));
     setPageSize(size);
   }
-
-  const owedByMe = loanSummary.reduce((sum, row) => sum + Math.max(0, row.owedByMe), 0);
-  const owedToMe = loanSummary.reduce((sum, row) => sum + Math.max(0, row.owedToMe), 0);
-  const netPosition = owedToMe - owedByMe;
-  const openCount = loanSummary.filter((row) => row.owedByMe > 0 || row.owedToMe > 0).length;
-
-  const totalOf = (type: string) => expenses
-    .filter((item) => item.type === type && inPeriod(item.createdAt))
-    .reduce((sum, item) => sum + item.amount, 0);
 
   const selectedTransactions = useMemo(
     () => selectedPerson ? loanExpenses.filter((item) => personOf(item) === selectedPerson).sort(byNewest) : [],
@@ -78,48 +83,90 @@ export default function LoansPage() {
 
   return (
     <>
-      <StatSummary title="Loans" chip={`${range.label} · still owed: all time`}>
-        <StatTile tone="red" icon={<ArrowGlyph down />} label="Borrowed" value={totalOf("Loan Taken")} />
-        <StatTile tone="teal" icon={<CheckGlyph />} label="Repaid by me" value={totalOf("Loan Repayment")} />
-        <StatTile tone="red" icon={<ArrowGlyph down />} label="I still owe" value={owedByMe} />
-        <StatTile tone="amber" icon={<ArrowGlyph />} label="Lent" value={totalOf("Loan Given")} />
-        <StatTile tone="teal" icon={<CheckGlyph />} label="Returned to me" value={totalOf("Loan Returned")} />
-        <StatTile tone="net" icon={<ChartGlyph />} label="Net position" value={netPosition} highlight negative={netPosition < 0} />
+      <StatSummary title="Loans" chip={`${range.label} · balances as of period end`}>
+        <StatTile tone="red" icon={<ArrowGlyph down />} label="Borrowed" value={periodSum("taken")} />
+        <StatTile tone="teal" icon={<CheckGlyph />} label="Repaid by me" value={periodSum("repaid")} />
+        <StatTile tone="red" icon={<ArrowGlyph down />} label="I still owe" value={totals.iOwe} />
+        <StatTile tone="amber" icon={<ArrowGlyph />} label="Lent" value={periodSum("given")} />
+        <StatTile tone="teal" icon={<CheckGlyph />} label="Returned to me" value={periodSum("returned")} />
+        <StatTile tone="net" icon={<ChartGlyph />} label="Net position" value={totals.net} highlight negative={totals.net < 0} />
       </StatSummary>
 
       <section className="controls bsToolbar">
         <DateFilterControls value={period} onChange={(next) => { setPeriod(next); setPage(1); }} />
-        <span className="bsToolbarText"><strong>{loanSummary.length}</strong> people · <strong>{openCount}</strong> with open balances</span>
+        <span className="bsToolbarText"><strong>{people.length}</strong> people · <strong>{openCount}</strong> with open balances</span>
+        <label className="bsToolbarCheck">
+          <input type="checkbox" checked={hideSettled} onChange={(event) => { setHideSettled(event.target.checked); setPage(1); }} />
+          Hide settled
+        </label>
         <button className="secondaryButton bsToolbarAction" type="button" onClick={() => setShowPeopleForm(true)}>Manage lenders / borrowers</button>
       </section>
 
       <section className="panel bsTablePanel loansSummaryPanel">
-        <h2>Lenders and borrowers <span>({range.label}; I owe / owed to me: all time)</span></h2>
+        <h2>Lenders and borrowers <span>(activity: {range.label}; balances as of period end)</span></h2>
         <div className="tableWrap">
-          <table className="cardTable">
-            <thead><tr><th>Person</th><th>Loan Taken</th><th>Repaid</th><th>I Owe</th><th>Loan Given</th><th>Returned to Me</th><th>Owed to Me</th><th>Status</th><th>View</th></tr></thead>
+          <table className="cardTable loansTable">
+            <thead>
+              <tr className="groupHeader">
+                <th rowSpan={2}>Person</th>
+                <th colSpan={4} className="groupOwe">What I owe</th>
+                <th colSpan={4} className="groupOwed">What they owe me</th>
+                <th rowSpan={2}>Action</th>
+              </tr>
+              <tr>
+                <th>At start</th><th>Borrowed</th><th>Repaid</th><th>Now</th>
+                <th>At start</th><th>Lent</th><th>Returned</th><th>Now</th>
+              </tr>
+            </thead>
             <tbody>
               {pagedRows.map((row) => {
-                const status = row.owedByMe > 0 && row.owedToMe > 0 ? ["Both", "warn"] : row.owedByMe > 0 ? ["I owe", "negative"] : row.owedToMe > 0 ? ["Owes me", ""] : ["Settled", "neutral"];
+                const head = headline(row);
+                const bar = progress(row);
                 return (
                   <tr key={row.name}>
-                    <td className="cardTitle"><span className="bsPerson"><i aria-hidden="true">{row.name.charAt(0).toUpperCase()}</i>{row.name}</span></td>
-                    <td data-label="Loan taken">{money(row.taken)}</td>
-                    <td data-label="Repaid">{money(row.repaid)}</td>
-                    <td data-label="I owe" className="moneyOut">{row.owedByMe > 0 ? money(row.owedByMe) : "–"}</td>
-                    <td data-label="Loan given">{money(row.given)}</td>
-                    <td data-label="Returned to me">{money(row.returned)}</td>
-                    <td data-label="Owed to me" className="moneyIn">{row.owedToMe > 0 ? money(row.owedToMe) : "–"}</td>
-                    <td data-label="Status"><span className={`bsPill ${status[1]}`}>{status[0]}</span></td>
-                    <td className="cardAction"><button type="button" className="viewTransactionsButton" onClick={() => setSelectedPerson(row.name)} aria-label={`View transactions with ${row.name}`} title="View transactions"><ViewIcon /></button></td>
+                    <td className="cardTitle loanPersonCell">
+                      <div className="loanPersonHead">
+                        <span className="bsPerson"><i aria-hidden="true">{row.name.charAt(0).toUpperCase()}</i>{row.name}</span>
+                        <button type="button" className="viewTransactionsButton" onClick={() => setSelectedPerson(row.name)} aria-label={`View transactions with ${row.name}`} title="View transactions"><ViewIcon /></button>
+                      </div>
+                      <span className={`bsPill loanHeadline ${head.tone}`}>{head.text}</span>
+                      {bar && (
+                        <div className="loanProgress" title={bar.label}>
+                          <div className="loanProgressTrack"><span style={{ width: `${bar.percent}%` }} /></div>
+                          <small>{bar.label}</small>
+                        </div>
+                      )}
+                    </td>
+                    <Amount label="I owe at start" value={row.start.owe} />
+                    <Amount label="Borrowed" value={row.period.taken} />
+                    <Amount label="Repaid" value={row.period.repaid} />
+                    <Amount label="I owe now" value={row.owe} className="moneyOut" />
+                    <Amount label="Owed at start" value={row.start.owed} />
+                    <Amount label="Lent" value={row.period.given} />
+                    <Amount label="Returned" value={row.period.returned} />
+                    <Amount label="Owed to me now" value={row.owed} className="moneyIn" />
+                    <td className="cardAction loanActions">
+                      {row.iMustPay > 0.005 && (
+                        <button type="button" className="secondaryButton loanQuickAction" onClick={() => openAdd({ type: "Loan Repayment", person: row.name, amount: row.iMustPay.toFixed(2), title: `Repayment to ${row.name}` })}>
+                          Record repayment
+                        </button>
+                      )}
+                      {row.theyMustPay > 0.005 && (
+                        <button type="button" className="secondaryButton loanQuickAction" onClick={() => openAdd({ type: "Loan Returned", person: row.name, amount: row.theyMustPay.toFixed(2), title: `Returned by ${row.name}` })}>
+                          Record return
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
-              {!loanSummary.length && <tr><td colSpan={9} className="emptyLoanSummary">No loan transactions yet</td></tr>}
+              {!shown.length && (
+                <tr><td colSpan={10} className="emptyLoanSummary">{people.length ? "Everyone is settled" : "No loan transactions yet"}</td></tr>
+              )}
             </tbody>
           </table>
         </div>
-        <Pagination page={page} pageSize={pageSize} total={loanSummary.length} totalPages={totalPages} onChange={changePage} />
+        <Pagination page={page} pageSize={pageSize} total={shown.length} totalPages={totalPages} onChange={changePage} />
       </section>
 
       {showPeopleForm && (

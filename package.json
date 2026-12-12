@@ -7,7 +7,8 @@
     "vercel-build": "prisma migrate deploy && prisma generate && next build",
     "start": "next start -p 5000",
     "db:backup": "node --env-file-if-exists=.env scripts/backup-db.mjs",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "vitest run"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
@@ -23,6 +24,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.29",
     "prisma": "^6.0.0",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "vitest": "^3.2.7"
   }
 }

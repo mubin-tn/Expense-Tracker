@@ -46,6 +46,8 @@ const formFromExpense = (item: Expense) => ({
 });
 
 type Form = ReturnType<typeof emptyForm>;
+/** Starting values for a new transaction, e.g. from "Record repayment". */
+export type TransactionPrefill = Partial<Pick<Form, "title" | "amount" | "type" | "person" | "notes">>;
 
 /**
  * Sets the bank / wallet fields to suit the form's type and account. A choice
@@ -78,6 +80,7 @@ function fitAccounts(form: Form, lists: Lists, preferred: Record<Named, string>)
 
 type Props = {
   editing: Expense | null;
+  prefill?: TransactionPrefill;
   bankAccounts: string[];
   /** Bank picked first when the account is Bank ("" = none). */
   defaultBank: string;
@@ -93,8 +96,13 @@ type Props = {
   onSaved: () => void;
 };
 
-export default function TransactionFormModal({ editing, bankAccounts, defaultBank, mfsAccounts, defaultMfs, people, descriptions, notes, onClose, onSaved }: Props) {
-  const [form, setForm] = useState(() => (editing ? formFromExpense(editing) : emptyForm()));
+export default function TransactionFormModal({ editing, prefill, bankAccounts, defaultBank, mfsAccounts, defaultMfs, people, descriptions, notes, onClose, onSaved }: Props) {
+  const [form, setForm] = useState(() => {
+    if (editing) return formFromExpense(editing);
+    const start = { ...emptyForm(), ...prefill };
+    // A prefilled fixed type (loans, transfers…) also fixes its category.
+    return prefill?.type && FIXED_CATEGORY_TYPES.includes(prefill.type) ? { ...start, category: prefill.type } : start;
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const lists: Lists = { bank: bankAccounts, mfs: mfsAccounts };
@@ -244,7 +252,7 @@ export default function TransactionFormModal({ editing, bankAccounts, defaultBan
             Lender / Borrower
             <select value={form.person} onChange={(e) => setForm({ ...form, person: e.target.value })} required>
               <option value="">Select lender / borrower</option>
-              {people.map((person) => <option key={person} value={person}>{person}</option>)}
+              {(form.person && !people.includes(form.person) ? [form.person, ...people] : people).map((person) => <option key={person} value={person}>{person}</option>)}
             </select>
           </label>
         )}

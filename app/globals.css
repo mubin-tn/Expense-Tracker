@@ -696,3 +696,35 @@ button[aria-busy="true"] { cursor: progress; opacity: .85; }
   .bsToolbarActions { margin-left: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
   .bsToolbarActions .secondaryButton { width: 100%; white-space: normal; }
 }
+
+/* Loans: grouped columns, a headline per person, progress, quick actions */
+.loansTable { min-width: 1040px; }
+.loansTable thead .groupHeader th { text-align: center; }
+.loansTable thead .groupHeader th[rowspan] { text-align: left; vertical-align: bottom; }
+.loansTable th.groupOwe { color: #c62828; border-bottom: 2px solid #f6c9c9; }
+.loansTable th.groupOwed { color: #13804f; border-bottom: 2px solid #bfe6d1; }
+.loansTable td.overpaid { color: #a86607 !important; font-weight: 700; }
+.loanPersonCell { min-width: 220px; }
+.loanPersonHead { display: flex; align-items: center; gap: 6px; }
+.loanHeadline { display: inline-block; width: fit-content; margin-top: 6px; font-size: 12px; white-space: nowrap; }
+.loanProgress { margin-top: 6px; max-width: 220px; }
+.loanProgressTrack { height: 6px; border-radius: 999px; background: #eef1f5; overflow: hidden; }
+.loanProgressTrack span { display: block; height: 100%; border-radius: inherit; background: #1f9d68; }
+.loanProgress small { display: block; margin-top: 3px; color: #7a8699; font-size: 11px; font-weight: 500; }
+.loanActions { white-space: nowrap; }
+.loanActions:empty::after { content: "–"; color: #a3adbb; }
+.loanQuickAction { padding: 5px 10px; font-size: 12px; }
+.loanQuickAction + .loanQuickAction { margin-left: 6px; }
+.bsToolbarCheck { display: inline-flex; align-items: center; gap: 6px; color: #526176; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bsPill { width: fit-content; }
+@media (max-width: 600px) {
+  .bsTablePanel > h2 span { display: block; margin-top: 2px; font-size: 12px; }
+  .cardTable td.zeroCell { display: none !important; }
+  .loanPersonCell { min-width: 0; }
+  .loanProgress { max-width: none; }
+  .loanHeadline { white-space: normal; }
+  .loanActions { grid-column: 1 / -1; display: flex !important; flex-direction: row !important; gap: 6px !important; }
+  .loanActions:empty { display: none !important; }
+  .loanQuickAction { flex: 1; }
+  .loanQuickAction + .loanQuickAction { margin-left: 0; }
+}

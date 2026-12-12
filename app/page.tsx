@@ -8,6 +8,7 @@ import { dateFilterRange, EXPENSE_TYPES, filterByDate, formatDate, getPeriodRang
 import DateFilterControls from "./components/DateFilterControls";
 import BudgetPanel from "./components/BudgetPanel";
 import { balanceEffect } from "./lib/accounts";
+import { loanTotals, summarizeLoans } from "./lib/loans";
 import { ArrowGlyph, BankGlyph, CashGlyph, ChartGlyph, CoinsGlyph, PhoneGlyph, StatSummary, StatTile } from "./components/StatTile";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -65,16 +66,11 @@ export default function BalanceSummaryPage() {
   );
   const balanceAsOf = periodRange.end && periodRange.end < new Date() ? `As of ${formatDate(periodRange.end.toISOString())}` : "Up to today";
 
-  const loansStillOwed = balanceExpenses.reduce((sum, item) => {
-    if (item.type === "Loan Taken") return sum + item.amount;
-    if (item.type === "Loan Repayment") return sum - item.amount;
-    return sum;
-  }, 0);
-  const loansOwedToMe = balanceExpenses.reduce((sum, item) => {
-    if (item.type === "Loan Given") return sum + item.amount;
-    if (item.type === "Loan Returned") return sum - item.amount;
-    return sum;
-  }, 0);
+  // Per person, up to the end of the view period (see lib/loans).
+  const { iOwe: loansStillOwed, owedToMe: loansOwedToMe } = useMemo(
+    () => loanTotals(summarizeLoans(balanceExpenses)),
+    [balanceExpenses]
+  );
 
   // Cash, bank and mobile banking balances; each type's effect is in lib/accounts.
   const { bank, cash, mfs } = useMemo(() => balanceExpenses.reduce((sum, item) => {

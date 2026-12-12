@@ -2,7 +2,7 @@
 
 import { createContext, Dispatch, ReactNode, SetStateAction, useContext, useEffect, useMemo, useState } from "react";
 import type { Expense } from "../lib/types";
-import TransactionFormModal from "./TransactionFormModal";
+import TransactionFormModal, { type TransactionPrefill } from "./TransactionFormModal";
 
 type DataContextValue = {
   expenses: Expense[];
@@ -26,7 +26,8 @@ type DataContextValue = {
   removeBank: (name: string) => Promise<void>;
   removePerson: (name: string) => Promise<void>;
   removeExpense: (id: number) => Promise<void>;
-  openAdd: () => void;
+  /** Opens the add form; `prefill` sets starting values (e.g. a loan repayment). */
+  openAdd: (prefill?: TransactionPrefill) => void;
   openEdit: (item: Expense) => void;
 };
 
@@ -85,6 +86,7 @@ export default function DataProvider({ children }: { children: ReactNode }) {
   const [loanPeople, setLoanPeople] = useState<string[]>([]);
   // undefined = dialog closed, null = adding, Expense = editing
   const [editing, setEditing] = useState<Expense | null | undefined>(undefined);
+  const [prefill, setPrefill] = useState<TransactionPrefill | undefined>(undefined);
 
   async function loadExpenses() {
     try {
@@ -187,7 +189,10 @@ export default function DataProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error("Delete failed");
       setExpenses((items) => items.filter((item) => item.id !== id));
     },
-    openAdd: () => setEditing(null),
+    openAdd: (values) => {
+      setPrefill(values);
+      setEditing(null);
+    },
     openEdit: (item) => setEditing(item),
   };
 
@@ -198,6 +203,7 @@ export default function DataProvider({ children }: { children: ReactNode }) {
         <TransactionFormModal
           key={editing?.id ?? "new"}
           editing={editing}
+          prefill={editing ? undefined : prefill}
           bankAccounts={bankAccounts}
           defaultBank={defaultBank}
           mfsAccounts={mfsAccounts}

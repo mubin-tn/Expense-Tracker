@@ -36,6 +36,9 @@ export default function Pagination({ page, pageSize, total, totalPages, onChange
   const atStart = page <= 1;
   const atEnd = page >= totalPages;
 
+  // Nothing to page through: hide it, unless a bigger page size was picked (keep the way back).
+  if (totalPages <= 1 && pageSize === PAGE_SIZES[0]) return null;
+
   return (
     <nav className="pagination" aria-label="Pagination">
       <div className="pageInfo">
