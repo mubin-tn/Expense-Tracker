@@ -688,3 +688,11 @@ button[aria-busy="true"] { cursor: progress; opacity: .85; }
   .cardTable td.cardAction .rowActions button, .cardTable td.cardAction .viewTransactionsButton { min-width: 40px; min-height: 34px; }
   .cardTable .emptyLoanSummary { display: block; text-align: center; }
 }
+
+/* A group of same-size buttons at the right of a toolbar; side by side, equal width on phones */
+.bsToolbarActions { margin-left: auto; display: flex; gap: 8px; }
+.bsToolbarActions .secondaryButton { padding: 8px 12px; border-radius: 8px; white-space: nowrap; }
+@media (max-width: 600px) {
+  .bsToolbarActions { margin-left: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .bsToolbarActions .secondaryButton { width: 100%; white-space: normal; }
+}

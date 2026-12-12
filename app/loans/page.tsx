@@ -5,7 +5,9 @@ import { useData } from "../components/DataProvider";
 import ManageListModal from "../components/ManageListModal";
 import Pagination from "../components/Pagination";
 import TransactionListModal from "../components/TransactionListModal";
-import { byNewest, LOAN_TYPES, money, paginate } from "../lib/utils";
+import type { DateFilter } from "../lib/utils";
+import { byNewest, dateFilterRange, LOAN_TYPES, money, paginate } from "../lib/utils";
+import DateFilterControls from "../components/DateFilterControls";
 import { ViewIcon } from "../components/Icons";
 import { ArrowGlyph, ChartGlyph, CheckGlyph, StatSummary, StatTile } from "../components/StatTile";
 
@@ -17,26 +19,37 @@ export default function LoansPage() {
   const [pageSize, setPageSize] = useState(10);
   const [showPeopleForm, setShowPeopleForm] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<string | null>(null);
+  // Borrowed / repaid / lent / returned cover this period; what is still owed is all time.
+  const [period, setPeriod] = useState<DateFilter>({ period: "currentMonth", from: "", to: "" });
+  const range = useMemo(() => dateFilterRange(period), [period]);
+  const inPeriod = (value: string) => {
+    const date = new Date(value);
+    return (!range.start || date >= range.start) && (!range.end || date <= range.end);
+  };
 
   const loanExpenses = useMemo(() => expenses.filter((item) => LOAN_TYPES.includes(item.type)), [expenses]);
 
   const loanSummary = useMemo(() => {
-    const people = new Map<string, { name: string; taken: number; repaid: number; given: number; returned: number }>();
+    const empty = { taken: 0, repaid: 0, given: 0, returned: 0 };
+    const people = new Map<string, { name: string; period: typeof empty; allTime: typeof empty }>();
     for (const item of loanExpenses) {
       const name = personOf(item);
-      const row = people.get(name) ?? { name, taken: 0, repaid: 0, given: 0, returned: 0 };
-      if (item.type === "Loan Taken") row.taken += item.amount;
-      if (item.type === "Loan Repayment") row.repaid += item.amount;
-      if (item.type === "Loan Given") row.given += item.amount;
-      if (item.type === "Loan Returned") row.returned += item.amount;
+      const row = people.get(name) ?? { name, period: { ...empty }, allTime: { ...empty } };
+      const key = ({ "Loan Taken": "taken", "Loan Repayment": "repaid", "Loan Given": "given", "Loan Returned": "returned" } as const)[item.type as "Loan Taken"];
+      if (key) {
+        row.allTime[key] += item.amount;
+        if (inPeriod(item.createdAt)) row.period[key] += item.amount;
+      }
       people.set(name, row);
     }
     return Array.from(people.values()).map((row) => ({
-      ...row,
-      owedByMe: row.taken - row.repaid,
-      owedToMe: row.given - row.returned,
+      name: row.name,
+      ...row.period,
+      owedByMe: row.allTime.taken - row.allTime.repaid,
+      owedToMe: row.allTime.given - row.allTime.returned,
     })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [loanExpenses]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loanExpenses, range]);
 
   const { rows: pagedRows, totalPages } = paginate(loanSummary, page, pageSize);
 
@@ -54,7 +67,9 @@ export default function LoansPage() {
   const netPosition = owedToMe - owedByMe;
   const openCount = loanSummary.filter((row) => row.owedByMe > 0 || row.owedToMe > 0).length;
 
-  const totalOf = (type: string) => expenses.filter((item) => item.type === type).reduce((sum, item) => sum + item.amount, 0);
+  const totalOf = (type: string) => expenses
+    .filter((item) => item.type === type && inPeriod(item.createdAt))
+    .reduce((sum, item) => sum + item.amount, 0);
 
   const selectedTransactions = useMemo(
     () => selectedPerson ? loanExpenses.filter((item) => personOf(item) === selectedPerson).sort(byNewest) : [],
@@ -63,22 +78,23 @@ export default function LoansPage() {
 
   return (
     <>
-      <StatSummary title="Loans" chip="All time">
-        <StatTile tone="red" icon={<ArrowGlyph down />} label="Total borrowed" value={totalOf("Loan Taken")} />
+      <StatSummary title="Loans" chip={`${range.label} · still owed: all time`}>
+        <StatTile tone="red" icon={<ArrowGlyph down />} label="Borrowed" value={totalOf("Loan Taken")} />
         <StatTile tone="teal" icon={<CheckGlyph />} label="Repaid by me" value={totalOf("Loan Repayment")} />
         <StatTile tone="red" icon={<ArrowGlyph down />} label="I still owe" value={owedByMe} />
-        <StatTile tone="amber" icon={<ArrowGlyph />} label="Total lent" value={totalOf("Loan Given")} />
+        <StatTile tone="amber" icon={<ArrowGlyph />} label="Lent" value={totalOf("Loan Given")} />
         <StatTile tone="teal" icon={<CheckGlyph />} label="Returned to me" value={totalOf("Loan Returned")} />
         <StatTile tone="net" icon={<ChartGlyph />} label="Net position" value={netPosition} highlight negative={netPosition < 0} />
       </StatSummary>
 
       <section className="controls bsToolbar">
+        <DateFilterControls value={period} onChange={(next) => { setPeriod(next); setPage(1); }} />
         <span className="bsToolbarText"><strong>{loanSummary.length}</strong> people · <strong>{openCount}</strong> with open balances</span>
         <button className="secondaryButton bsToolbarAction" type="button" onClick={() => setShowPeopleForm(true)}>Manage lenders / borrowers</button>
       </section>
 
       <section className="panel bsTablePanel loansSummaryPanel">
-        <h2>Lenders and borrowers</h2>
+        <h2>Lenders and borrowers <span>({range.label}; I owe / owed to me: all time)</span></h2>
         <div className="tableWrap">
           <table className="cardTable">
             <thead><tr><th>Person</th><th>Loan Taken</th><th>Repaid</th><th>I Owe</th><th>Loan Given</th><th>Returned to Me</th><th>Owed to Me</th><th>Status</th><th>View</th></tr></thead>

@@ -6,7 +6,9 @@ import { useData } from "../components/DataProvider";
 import ManageListModal from "../components/ManageListModal";
 import Pagination from "../components/Pagination";
 import TransactionListModal from "../components/TransactionListModal";
-import { byNewest, money, paginate } from "../lib/utils";
+import type { DateFilter } from "../lib/utils";
+import { byNewest, dateFilterRange, money, paginate } from "../lib/utils";
+import DateFilterControls from "../components/DateFilterControls";
 import { flowFor } from "../lib/accounts";
 import { ViewIcon } from "../components/Icons";
 import { ArrowGlyph, BankGlyph, ChartGlyph, PhoneGlyph, StatSummary, StatTile } from "../components/StatTile";
@@ -29,6 +31,9 @@ export default function BanksPage() {
   const [pageSize, setPageSize] = useState(10);
   const [manage, setManage] = useState<Kind | null>(null);
   const [detail, setDetail] = useState<AccountRef | null>(null);
+  // Money in / out cover this period (Current month by default); balances are always up to today.
+  const [period, setPeriod] = useState<DateFilter>({ period: "currentMonth", from: "", to: "" });
+  const range = useMemo(() => dateFilterRange(period), [period]);
 
   const accounts = useMemo<AccountRef[]>(() => [
     ...bankAccounts.map((name) => ({ name, kind: "bank" as const })),
@@ -38,7 +43,6 @@ export default function BanksPage() {
   // One "now" per data load, so the memo below isn't recomputed every render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const now = useMemo(() => new Date(), [expenses]);
-  const yearStart = useMemo(() => new Date(now.getFullYear(), 0, 1), [now]);
 
   const summary = useMemo(() => accounts
     .filter((account) => selected === ALL || account.name === selected)
@@ -46,17 +50,18 @@ export default function BanksPage() {
       let moneyIn = 0;
       let moneyOut = 0;
       let balance = 0;
-      // Balance: everything ever recorded up to today. In / out: this year only.
+      // Balance: everything ever recorded up to today. In / out: the chosen period only.
       for (const item of expenses) {
         const flow = flowFor(item, account.name, account.kind);
         if (!flow || new Date(item.createdAt) > now) continue;
         balance += flow === "in" ? item.amount : -item.amount;
-        if (new Date(item.createdAt) < yearStart) continue;
+        const date = new Date(item.createdAt);
+        if ((range.start && date < range.start) || (range.end && date > range.end)) continue;
         if (flow === "in") moneyIn += item.amount;
         else moneyOut += item.amount;
       }
       return { ...account, moneyIn, moneyOut, net: moneyIn - moneyOut, balance };
-    }), [accounts, expenses, selected, now, yearStart]);
+    }), [accounts, expenses, selected, now, range]);
 
   const { rows: pagedRows, totalPages } = paginate(summary, page, pageSize);
   const totals = summary.reduce(
@@ -69,7 +74,7 @@ export default function BanksPage() {
     }),
     { moneyIn: 0, moneyOut: 0, net: 0, bank: 0, mfs: 0 }
   );
-  const year = new Date().getFullYear();
+  const label = range.label;
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -93,15 +98,16 @@ export default function BanksPage() {
 
   return (
     <>
-      <StatSummary title="Banks & MFS" chip={`Balances up to today · in / out ${year}`} columns={5}>
+      <StatSummary title="Banks & MFS" chip={`Balances up to today · in / out: ${label}`} columns={5}>
         <StatTile tone="blue" icon={<BankGlyph />} label={`Bank balance (${bankAccounts.length})`} value={totals.bank} />
         <StatTile tone="pink" icon={<PhoneGlyph />} label={`MFS balance (${mfsAccounts.length})`} value={totals.mfs} />
-        <StatTile tone="teal" icon={<ArrowGlyph down />} label={`Money in (${year})`} value={totals.moneyIn} />
-        <StatTile tone="red" icon={<ArrowGlyph />} label={`Money out (${year})`} value={totals.moneyOut} />
-        <StatTile tone="net" icon={<ChartGlyph />} label={`Net movement (${year})`} value={totals.net} highlight negative={totals.net < 0} />
+        <StatTile tone="teal" icon={<ArrowGlyph down />} label="Money in" value={totals.moneyIn} />
+        <StatTile tone="red" icon={<ArrowGlyph />} label="Money out" value={totals.moneyOut} />
+        <StatTile tone="net" icon={<ChartGlyph />} label="Net movement" value={totals.net} highlight negative={totals.net < 0} />
       </StatSummary>
 
       <section className="controls bsToolbar">
+        <DateFilterControls value={period} onChange={(next) => { setPeriod(next); setPage(1); }} />
         <label>
           Choose account
           <select value={selected} onChange={(e) => { setSelected(e.target.value); setPage(1); }}>
@@ -110,15 +116,17 @@ export default function BanksPage() {
             {mfsAccounts.length > 0 && <optgroup label="MFS wallets">{mfsAccounts.map((name) => <option key={name}>{name}</option>)}</optgroup>}
           </select>
         </label>
-        <button className="secondaryButton bsToolbarAction" type="button" onClick={() => setManage("bank")}>Manage banks</button>
-        <button className="secondaryButton" type="button" onClick={() => setManage("mfs")}>Manage MFS wallets</button>
+        <div className="bsToolbarActions">
+          <button className="secondaryButton" type="button" onClick={() => setManage("bank")}>Manage banks</button>
+          <button className="secondaryButton" type="button" onClick={() => setManage("mfs")}>Manage MFS wallets</button>
+        </div>
       </section>
 
       <section className="panel bsTablePanel banksSummaryPanel">
-        <h2>Balances and money movement by account</h2>
+        <h2>Balances and money movement by account <span>(in / out: {label})</span></h2>
         <div className="tableWrap">
           <table className="cardTable">
-            <thead><tr><th>Account</th><th>Kind</th><th>Balance</th><th>Money In ({year})</th><th>Money Out ({year})</th><th>Net Movement</th><th>View</th></tr></thead>
+            <thead><tr><th>Account</th><th>Kind</th><th>Balance</th><th>Money In</th><th>Money Out</th><th>Net Movement</th><th>View</th></tr></thead>
             <tbody>
               {pagedRows.map((row) => (
                 <tr key={`${row.kind}:${row.name}`}>
@@ -129,8 +137,8 @@ export default function BanksPage() {
                   </td>
                   <td data-label="Kind"><span className="bsTag">{kindName[row.kind]}</span></td>
                   <td data-label="Balance" className={`accountBalance${row.balance < 0 ? " negative" : ""}`}>{money(row.balance)}</td>
-                  <td data-label={`Money in (${year})`} className="moneyIn">{money(row.moneyIn)}</td>
-                  <td data-label={`Money out (${year})`} className="moneyOut">{money(row.moneyOut)}</td>
+                  <td data-label="Money in" className="moneyIn">{money(row.moneyIn)}</td>
+                  <td data-label="Money out" className="moneyOut">{money(row.moneyOut)}</td>
                   <td data-label="Net movement"><span className={`bsPill${row.net < 0 ? " negative" : row.net === 0 ? " neutral" : ""}`}>{row.net > 0 ? "+" : ""}{money(row.net)}</span></td>
                   <td className="cardAction"><button type="button" className="viewTransactionsButton" onClick={() => setDetail({ name: row.name, kind: row.kind })} aria-label={`View ${row.name} transactions`} title="View transactions"><ViewIcon /></button></td>
                 </tr>
