@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 
 /** Locks page scroll while any modal is mounted. */
 export function useBodyScrollLock() {
@@ -38,9 +38,53 @@ export function useKeepFocusedFieldVisible() {
   }, []);
 }
 
+let openModals = 0;
+
+/**
+ * The phone's Back button (and the browser's) closes the top popup instead of
+ * leaving the page: each open popup adds a history entry; going back past it
+ * closes it. Closing it any other way removes that entry again.
+ */
+export function useCloseOnBack(onClose: () => void) {
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+
+  useEffect(() => {
+    const depth = ++openModals;
+    let pushed = false;
+    // Deferred, so React's double mount in development doesn't push twice.
+    const timer = window.setTimeout(() => {
+      // Keep Next.js's own state in the entry so its router treats Back as same-page.
+      window.history.pushState({ ...window.history.state, modalDepth: depth }, "");
+      pushed = true;
+    }, 0);
+    const onPopState = (event: PopStateEvent) => {
+      const current = (event.state as { modalDepth?: number } | null)?.modalDepth ?? 0;
+      if (pushed && current < depth) {
+        pushed = false;
+        close.current();
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("popstate", onPopState);
+      openModals -= 1;
+      if (pushed && (window.history.state as { modalDepth?: number } | null)?.modalDepth === depth) window.history.back();
+    };
+  }, []);
+}
+
+/** For popups that don't use <Modal>: render while open. */
+export function CloseOnBack({ onClose }: { onClose: () => void }) {
+  useCloseOnBack(onClose);
+  return null;
+}
+
 export default function Modal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   useBodyScrollLock();
   useKeepFocusedFieldVisible();
+  useCloseOnBack(onClose);
   return (
     <div className="modalBackdrop" onMouseDown={onClose}>
       {children}

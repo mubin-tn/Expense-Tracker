@@ -70,7 +70,7 @@ export default function DailyTransactionsPage() {
     <section className="panel bsTablePanel transactionsPanel">
       <h2>Money in and out per day <span>(tap a day to see its transactions)</span></h2>
       <div className="tableWrap">
-        <table className="dailyTable">
+        <table className="dailyTable cardTable">
           <thead>
             <tr>
               <th>Date</th>
@@ -85,11 +85,11 @@ export default function DailyTransactionsPage() {
               const label = dayLabel(day.key);
               return (
                 <tr key={day.key} className="dailyRow" onClick={() => openDay(day.key)} title="Show this day's transactions">
-                  <td><strong>{label.date}</strong> <span className="dailyWeekday">{label.weekday}</span></td>
-                  <td><span className="bsTag">{day.count}</span></td>
-                  <td className="moneyIn">{day.moneyIn ? money(day.moneyIn) : ""}</td>
-                  <td className="moneyOut">{day.moneyOut ? money(day.moneyOut) : ""}</td>
-                  <td className={netClass(day.net)}>{signed(day.net)}</td>
+                  <td className="cardTitle"><strong>{label.date}</strong> <span className="dailyWeekday">{label.weekday}</span></td>
+                  <td data-label="Transactions"><span className="bsTag">{day.count}</span></td>
+                  <td data-label="Money in" className="moneyIn">{day.moneyIn ? money(day.moneyIn) : ""}</td>
+                  <td data-label="Money out" className="moneyOut">{day.moneyOut ? money(day.moneyOut) : ""}</td>
+                  <td data-label="Net" className={netClass(day.net)}>{signed(day.net)}</td>
                 </tr>
               );
             })}

@@ -25,6 +25,13 @@ export const categories = [
   "Cash Withdraw",
   "Cash Deposit",
   "Bank to Bank Transfer",
+  "MFS to Bank",
+  "MFS to Cash",
+  "MFS to MFS",
+  "MFS Fee",
+  "Cash to MFS",
+  "Bank to MFS",
+  "Opening Balance",
   "Personal Expenses",
   "Reserve",
   "Personal Fooding",
@@ -33,7 +40,14 @@ export const categories = [
 
 export const LOAN_TYPES = ["Loan Taken", "Loan Repayment", "Loan Given", "Loan Returned"];
 export const INCOME_TYPES = ["Income", "Loan Taken", "Loan Returned"];
-export const EXPENSE_TYPES = ["Expense", "Loan Repayment", "Loan Given"];
+export const EXPENSE_TYPES = ["Expense", "Loan Repayment", "Loan Given", "MFS Fee"];
+
+const INCOME_CATEGORIES = ["Salary", "Business Income", "Gift Received", "Other Income"];
+// Categories that belong to one fixed type (loans, transfers…), except MFS Fee, which is real spending.
+const NOT_SPENDING = ["Loan Taken", "Loan Repayment", "Loan Given", "Loan Returned", "Cash Withdraw", "Cash Deposit",
+  "Bank to Bank Transfer", "MFS to Bank", "MFS to Cash", "MFS to MFS", "Cash to MFS", "Bank to MFS", "Opening Balance"];
+/** Categories you can spend in (and set a budget for). */
+export const SPENDING_CATEGORIES = categories.filter((category) => !INCOME_CATEGORIES.includes(category) && !NOT_SPENDING.includes(category));
 
 export const getLocalDateString = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;

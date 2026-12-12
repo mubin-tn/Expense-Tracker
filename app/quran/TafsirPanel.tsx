@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CloseOnBack } from "../components/Modal";
 import { useBodyScrollLock } from "../components/Modal";
 import { BENGALI_TAFSIRS, type QuranTafsir } from "../lib/quran-tafsirs";
 import { useQuran } from "./QuranProvider";
@@ -64,6 +65,7 @@ export default function TafsirPanel({ verseKey, onChange, onClose }: {
   return (
     <>
       <div className="tafsirBackdrop" onClick={onClose} />
+      <CloseOnBack onClose={onClose} />
       <aside className="tafsirPanel" role="dialog" aria-label={`তাফসীর ${verseKey}`}>
         <header className="tafsirHead">
           <div>

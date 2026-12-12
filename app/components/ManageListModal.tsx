@@ -3,8 +3,9 @@
 import { FormEvent, useState } from "react";
 import Modal, { stopPropagation } from "./Modal";
 import ConfirmDialog from "./ConfirmDialog";
-import { DeleteIcon } from "./Icons";
+import { DeleteIcon, StarIcon } from "./Icons";
 import Spinner from "./Spinner";
+import SuggestInput from "./SuggestInput";
 
 type Props = {
   className: string;
@@ -22,6 +23,10 @@ type Props = {
   removeTitle: string;
   onRemove: (name: string) => Promise<void>;
   onClose: () => void;
+  /** Small help text under the name field. */
+  inputHint?: string;
+  /** When given, the name is picked from this list instead of typed. */
+  options?: string[];
   /** Optional "default" marker, e.g. the bank chosen first in the form. */
   defaultItem?: string;
   onSetDefault?: (name: string) => Promise<void>;
@@ -34,10 +39,24 @@ export default function ManageListModal(props: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  // Names not added yet, when picking from a fixed list.
+  const choices = props.options?.filter((option) => !props.items.includes(option));
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const name = value.trim();
+    let name = value.trim();
     if (!name || saving) return;
+    if (choices) {
+      // Only names from the list; accept any capitalisation and use the listed spelling.
+      const listed = choices.find((choice) => choice.toLowerCase() === name.toLowerCase());
+      if (!listed) {
+        setError(props.items.some((item) => item.toLowerCase() === name.toLowerCase())
+          ? `"${name}" is already added.`
+          : `"${name}" is not on the list. Pick one of the suggestions.`);
+        return;
+      }
+      name = listed;
+    }
     setSaving(true);
     setError("");
     try {
@@ -59,8 +78,20 @@ export default function ManageListModal(props: Props) {
         </div>
         <label>
           {props.inputLabel}
-          <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={props.placeholder} required />
+          {choices ? (
+            <SuggestInput
+              value={value}
+              onChange={(text) => { setValue(text); setError(""); }}
+              suggestions={choices}
+              placeholder={choices.length ? props.placeholder : "Everything on the list is already added"}
+              limit={8}
+              required
+            />
+          ) : (
+            <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={props.placeholder} required />
+          )}
         </label>
+        {props.inputHint && <small className="manageHint">{props.inputHint}</small>}
         {error && <p className="formError" role="alert">{error}</p>}
         <button className="primary submit" type="submit" disabled={saving} aria-busy={saving}>
           {saving && <Spinner />}
@@ -75,9 +106,9 @@ export default function ManageListModal(props: Props) {
                   <span className="manageItemName">{item}</span>
                   {props.onSetDefault && (
                     props.defaultItem === item ? (
-                      <button type="button" className="defaultToggle isDefault" onClick={() => props.onSetDefault!("")} title="Default bank. Click to clear." aria-pressed="true">★ Default</button>
+                      <button type="button" className="defaultToggle isDefault" onClick={() => props.onSetDefault!("")} title="Default. Click to clear." aria-pressed="true"><StarIcon filled /> Default</button>
                     ) : (
-                      <button type="button" className="defaultToggle" onClick={() => props.onSetDefault!(item)} title="Pick this bank first in the transaction form" aria-pressed="false">☆ Set default</button>
+                      <button type="button" className="defaultToggle" onClick={() => props.onSetDefault!(item)} title="Pick this first in the transaction form" aria-pressed="false"><StarIcon /> Set default</button>
                     )
                   )}
                   <button type="button" className="delete" onClick={() => setPendingRemove(item)} aria-label={`${props.removeLabel}: ${item}`} title="Delete">

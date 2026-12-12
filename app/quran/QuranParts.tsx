@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import SettingsFab from "../components/SettingsFab";
 import type { QuranScript } from "../lib/quran-types";
 import { useQuran } from "./QuranProvider";

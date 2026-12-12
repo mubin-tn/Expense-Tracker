@@ -3,14 +3,21 @@
 import { FormEvent, useEffect, useState } from "react";
 import type { Expense } from "../lib/types";
 import { categories, getLocalDateString, LOAN_TYPES } from "../lib/utils";
+import { type AccountKind, accountForType, kindOfAccount, MFS_FEE, MOBILE_BANKING, OPENING_BALANCE, TRANSFERS } from "../lib/accounts";
 import Modal, { stopPropagation } from "./Modal";
 import SuggestInput from "./SuggestInput";
 import Spinner from "./Spinner";
 
-const BANK_TO_BANK = "Bank to Bank Transfer";
-const BANK_ONLY_TYPES = ["Cash Withdraw", "Cash Deposit", BANK_TO_BANK];
+const BANK_TYPES = ["Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"];
+const MOBILE_TYPES = ["Cash to MFS", "MFS to Cash", "Bank to MFS", "MFS to Bank", "MFS to MFS", MFS_FEE];
 // These types always use a category of the same name.
-const FIXED_CATEGORY_TYPES = [...LOAN_TYPES, ...BANK_ONLY_TYPES];
+const FIXED_CATEGORY_TYPES = [...LOAN_TYPES, ...BANK_TYPES, ...MOBILE_TYPES, OPENING_BALANCE];
+/** Types whose Account follows from the type itself. */
+const isLockedAccount = (type: string) => Boolean(TRANSFERS[type]) || type === MFS_FEE;
+const kindLabel: Record<Exclude<AccountKind, "cash">, string> = { bank: "bank", mfs: "MFS wallet" };
+
+type Named = Exclude<AccountKind, "cash">;
+type Lists = Record<Named, string[]>;
 
 const emptyForm = () => ({
   title: "",
@@ -41,26 +48,32 @@ const formFromExpense = (item: Expense) => ({
 type Form = ReturnType<typeof emptyForm>;
 
 /**
- * Sets the bank fields to suit the form's type and account. A bank already
- * chosen is kept while it still applies; otherwise `preferred` (the only bank,
- * or the default bank) is filled in.
+ * Sets the bank / wallet fields to suit the form's type and account. A choice
+ * already made is kept while it still applies; otherwise `preferred` (the only
+ * one, or the default) is filled in. Transfers keep the sending side in
+ * sourceBank and the receiving side in destinationBank.
  */
-function fitBanks(form: Form, banks: string[], preferred: string): Form {
-  const valid = (name: string) => (banks.includes(name) ? name : "");
-  const pick = (name: string) => valid(name) || preferred;
-  if (form.type === BANK_TO_BANK) {
-    const source = pick(form.sourceBank);
-    const others = banks.filter((bank) => bank !== source);
-    const kept = valid(form.destinationBank);
-    // With two banks there is only one place the money can go.
-    const destination = kept && kept !== source ? kept : others.length === 1 ? others[0] : "";
+function fitAccounts(form: Form, lists: Lists, preferred: Record<Named, string>): Form {
+  const valid = (kind: Named, name: string) => (lists[kind].includes(name) ? name : "");
+  const pick = (kind: Named, name: string) => valid(kind, name) || preferred[kind];
+  const transfer = TRANSFERS[form.type];
+  if (transfer) {
+    const source = transfer.from === "cash" ? "" : pick(transfer.from, form.sourceBank);
+    let destination = "";
+    if (transfer.to !== "cash" && transfer.to === transfer.from) {
+      // Same kind on both sides: never the same account; with two there is only one choice.
+      const others = lists[transfer.to].filter((name) => name !== source);
+      const kept = valid(transfer.to, form.destinationBank);
+      destination = kept && kept !== source ? kept : others.length === 1 ? others[0] : "";
+    } else if (transfer.to !== "cash") {
+      destination = pick(transfer.to, form.destinationBank);
+    }
     return { ...form, sourceBank: source, destinationBank: destination };
   }
-  if (form.type === "Cash Withdraw") return { ...form, sourceBank: pick(form.sourceBank), destinationBank: "" };
-  if (form.type === "Cash Deposit") return { ...form, sourceBank: "", destinationBank: pick(form.destinationBank) };
-  if (form.account !== "Bank") return { ...form, sourceBank: "", destinationBank: "" };
-  const bank = pick(form.destinationBank || form.sourceBank);
-  return { ...form, sourceBank: bank, destinationBank: bank };
+  const kind = form.type === MFS_FEE ? "mfs" : kindOfAccount(form.account);
+  if (kind === "cash") return { ...form, sourceBank: "", destinationBank: "" };
+  const name = pick(kind, form.destinationBank || form.sourceBank);
+  return { ...form, sourceBank: name, destinationBank: name };
 }
 
 type Props = {
@@ -68,6 +81,9 @@ type Props = {
   bankAccounts: string[];
   /** Bank picked first when the account is Bank ("" = none). */
   defaultBank: string;
+  /** Mobile banking wallets, e.g. bKash, Nagad. */
+  mfsAccounts: string[];
+  defaultMfs: string;
   people: string[];
   /** Descriptions used before, most recent first. */
   descriptions: string[];
@@ -77,14 +93,16 @@ type Props = {
   onSaved: () => void;
 };
 
-export default function TransactionFormModal({ editing, bankAccounts, defaultBank, people, descriptions, notes, onClose, onSaved }: Props) {
+export default function TransactionFormModal({ editing, bankAccounts, defaultBank, mfsAccounts, defaultMfs, people, descriptions, notes, onClose, onSaved }: Props) {
   const [form, setForm] = useState(() => (editing ? formFromExpense(editing) : emptyForm()));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  // The only bank, else the default bank (if it still exists).
-  const preferredBank = bankAccounts.length === 1 ? bankAccounts[0] : bankAccounts.includes(defaultBank) ? defaultBank : "";
-  // Transfers need two banks; still offered when editing an existing transfer.
-  const canTransfer = bankAccounts.length > 1 || editing?.type === BANK_TO_BANK;
+  const lists: Lists = { bank: bankAccounts, mfs: mfsAccounts };
+  // The only one, else the default (if it still exists).
+  const preferredOf = (items: string[], fallback: string) => (items.length === 1 ? items[0] : items.includes(fallback) ? fallback : "");
+  const preferred = { bank: preferredOf(bankAccounts, defaultBank), mfs: preferredOf(mfsAccounts, defaultMfs) };
+  const transfer = TRANSFERS[form.type];
+  const accountKind = form.type === MFS_FEE ? "mfs" : kindOfAccount(form.account);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -93,12 +111,22 @@ export default function TransactionFormModal({ editing, bankAccounts, defaultBan
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
+  /** A type is offered when you have the accounts it needs (or you are editing one). */
+  function available(type: string) {
+    if (editing?.type === type) return true;
+    const count = { cash: Infinity, bank: bankAccounts.length, mfs: mfsAccounts.length };
+    if (type === MFS_FEE) return count.mfs > 0;
+    const sides = TRANSFERS[type];
+    if (!sides) return true;
+    if (sides.from === sides.to) return count[sides.from] > 1;
+    return count[sides.from] > 0 && count[sides.to] > 0;
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault();
     if (saving) return;
-    if (form.account === "Bank" && bankAccounts.length > 0 && !form.destinationBank && !form.sourceBank) return;
-    if (form.type === BANK_TO_BANK && form.sourceBank === form.destinationBank) {
-      setError("Choose two different banks for a transfer.");
+    if (transfer && transfer.from === transfer.to && form.sourceBank === form.destinationBank) {
+      setError(`Choose two different ${transfer.from === "mfs" ? "wallets" : "banks"} for a transfer.`);
       return;
     }
     setSaving(true);
@@ -118,19 +146,35 @@ export default function TransactionFormModal({ editing, bankAccounts, defaultBan
   }
 
   function changeType(type: string) {
-    setForm(fitBanks({
+    // Leaving a transfer, start again from Cash rather than the transfer's account.
+    const baseAccount = isLockedAccount(form.type) ? "Cash" : form.account;
+    setForm(fitAccounts({
       ...form,
       type,
-      account: BANK_ONLY_TYPES.includes(type) ? (bankAccounts.length > 0 ? "Bank" : "Cash") : form.account,
-      category: FIXED_CATEGORY_TYPES.includes(type) ? type : form.category,
-    }, bankAccounts, preferredBank));
+      account: accountForType(type, baseAccount),
+      category: FIXED_CATEGORY_TYPES.includes(type) ? type : FIXED_CATEGORY_TYPES.includes(form.category) ? "Other Expense" : form.category,
+    }, lists, preferred));
   }
 
   function changeAccount(account: string) {
-    setForm(fitBanks({ ...form, account }, bankAccounts, preferredBank));
+    setForm(fitAccounts({ ...form, account }, lists, preferred));
   }
 
-  const bankOptions = bankAccounts.map((bank) => <option key={bank}>{bank}</option>);
+  const optionsFor = (kind: Named, without = "") =>
+    lists[kind].filter((name) => name !== without).map((name) => <option key={name}>{name}</option>);
+
+  const typeGroups = [
+    { label: "Everyday", types: ["Expense", "Income"] },
+    { label: "Loans", types: LOAN_TYPES },
+    { label: "Bank", types: BANK_TYPES },
+    { label: "Mobile banking", types: MOBILE_TYPES },
+    { label: "Setup", types: [OPENING_BALANCE] },
+  ].map((group) => ({ ...group, types: group.types.filter(available) })).filter((group) => group.types.length);
+
+  // Account choices: Cash always, Bank / Mobile Banking when you have one (or it is already set).
+  const accountOptions = ["Cash", "Bank", MOBILE_BANKING].filter((account) =>
+    account === "Cash" || account === form.account || (account === "Bank" ? bankAccounts.length > 0 : mfsAccounts.length > 0)
+  );
 
   return (
     <Modal onClose={onClose}>
@@ -163,28 +207,34 @@ export default function TransactionFormModal({ editing, bankAccounts, defaultBan
           <label>
             Type
             <select value={form.type} onChange={(e) => changeType(e.target.value)}>
-              <option>Expense</option>
-              <option>Income</option>
-              {LOAN_TYPES.map((type) => <option key={type}>{type}</option>)}
-              {bankAccounts.length > 0 && BANK_ONLY_TYPES
-                .filter((type) => type !== BANK_TO_BANK || canTransfer)
-                .map((type) => <option key={type}>{type}</option>)}
+              {typeGroups.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.types.map((type) => <option key={type}>{type}</option>)}
+                </optgroup>
+              ))}
             </select>
           </label>
           <label>
             Account
-            <select value={form.account} onChange={(e) => changeAccount(e.target.value)}>
-              <option>Cash</option>
-              {bankAccounts.length > 0 && <option>Bank</option>}
+            <select
+              value={form.account}
+              onChange={(e) => changeAccount(e.target.value)}
+              disabled={isLockedAccount(form.type)}
+              title={isLockedAccount(form.type) ? "Set by the transaction type" : undefined}
+            >
+              {accountOptions.map((account) => <option key={account}>{account}</option>)}
             </select>
           </label>
         </div>
-        <label>
-          Category
-          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-            {categories.map((category) => <option key={category}>{category}</option>)}
-          </select>
-        </label>
+        {!FIXED_CATEGORY_TYPES.includes(form.type) && (
+          <label>
+            Category
+            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+              {categories.filter((category) => !FIXED_CATEGORY_TYPES.includes(category) || category === form.category)
+                .map((category) => <option key={category}>{category}</option>)}
+            </select>
+          </label>
+        )}
         <label>
           Notes
           <SuggestInput value={form.notes} onChange={(text) => setForm((current) => ({ ...current, notes: text }))} suggestions={notes} />
@@ -198,47 +248,54 @@ export default function TransactionFormModal({ editing, bankAccounts, defaultBan
             </select>
           </label>
         )}
-        {(form.type === "Cash Deposit" || form.type === "Cash Withdraw") && (
-          <label>
-            {form.type === "Cash Deposit" ? "Deposit to bank" : "Withdraw from bank"}
-            <select
-              value={form.type === "Cash Deposit" ? form.destinationBank : form.sourceBank}
-              onChange={(e) => setForm(form.type === "Cash Deposit" ? { ...form, destinationBank: e.target.value } : { ...form, sourceBank: e.target.value })}
-              required
-            >
-              <option value="">Select bank</option>
-              {bankOptions}
-            </select>
-          </label>
-        )}
-        {form.type === "Bank to Bank Transfer" && (
-          <div className="formRow">
-            <label>
-              From bank
-              <select value={form.sourceBank} onChange={(e) => setForm(fitBanks({ ...form, sourceBank: e.target.value }, bankAccounts, ""))} required>
-                <option value="">Select source bank</option>
-                {bankOptions}
-              </select>
-            </label>
-            <label>
-              To bank
-              <select value={form.destinationBank} onChange={(e) => setForm({ ...form, destinationBank: e.target.value })} required>
-                <option value="">Select destination bank</option>
-                {bankAccounts.filter((bank) => bank !== form.sourceBank || bank === form.destinationBank).map((bank) => <option key={bank}>{bank}</option>)}
-              </select>
-            </label>
+        {transfer && (transfer.from !== "cash" || transfer.to !== "cash") && (
+          <div className={transfer.from !== "cash" && transfer.to !== "cash" ? (transfer.from === transfer.to ? "transferRow" : "formRow") : undefined}>
+            {transfer.from !== "cash" && (
+              <label>
+                From {kindLabel[transfer.from]}
+                <select
+                  value={form.sourceBank}
+                  onChange={(e) => setForm(fitAccounts({ ...form, sourceBank: e.target.value }, lists, { bank: "", mfs: "" }))}
+                  required
+                >
+                  <option value="">Select {kindLabel[transfer.from]}</option>
+                  {optionsFor(transfer.from)}
+                </select>
+              </label>
+            )}
+            {transfer.from !== "cash" && transfer.from === transfer.to && (
+              <button
+                type="button"
+                className="swapButton"
+                onClick={() => setForm({ ...form, sourceBank: form.destinationBank, destinationBank: form.sourceBank })}
+                disabled={!form.sourceBank && !form.destinationBank}
+                aria-label="Swap from and to"
+                title="Swap from and to"
+              >
+                ⇄
+              </button>
+            )}
+            {transfer.to !== "cash" && (
+              <label>
+                To {kindLabel[transfer.to]}
+                <select value={form.destinationBank} onChange={(e) => setForm({ ...form, destinationBank: e.target.value })} required>
+                  <option value="">Select {kindLabel[transfer.to]}</option>
+                  {optionsFor(transfer.to, transfer.from === transfer.to ? form.sourceBank : "")}
+                </select>
+              </label>
+            )}
           </div>
         )}
-        {form.account === "Bank" && !BANK_ONLY_TYPES.includes(form.type) && (
+        {!transfer && accountKind !== "cash" && (
           <label>
-            Bank name
+            {accountKind === "mfs" ? "MFS wallet" : "Bank name"}
             <select
               value={form.destinationBank || form.sourceBank}
               onChange={(e) => setForm({ ...form, sourceBank: e.target.value, destinationBank: e.target.value })}
               required
             >
-              <option value="">Select bank</option>
-              {bankOptions}
+              <option value="">Select {kindLabel[accountKind]}</option>
+              {optionsFor(accountKind)}
             </select>
           </label>
         )}

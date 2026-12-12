@@ -1,6 +1,8 @@
 "use client";
 
 import { type CSSProperties, type PointerEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { GearIcon } from "./Icons";
+import { CloseOnBack } from "./Modal";
 
 const SIZE = 54;
 const MARGIN = 8;
@@ -95,6 +97,7 @@ export default function SettingsFab({ title, active = false, children }: { title
   return (
     <>
       {open && <div className="quranSettingsBackdrop" onClick={() => setOpen(false)} />}
+      {open && <CloseOnBack onClose={() => setOpen(false)} />}
       {open && (
         <div className="quranSettingsPanel" style={panelStyle} role="dialog" aria-label={title}>
           <div className="quranSettingsTitle">
@@ -124,7 +127,7 @@ export default function SettingsFab({ title, active = false, children }: { title
         aria-expanded={open}
         title={`${title} — drag to move`}
       >
-        {open ? "✕" : "⚙"}
+        {open ? "✕" : <GearIcon size={22} />}
       </button>
     </>
   );

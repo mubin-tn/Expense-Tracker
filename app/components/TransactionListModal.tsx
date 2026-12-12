@@ -6,6 +6,7 @@ import type { DateFilter } from "../lib/utils";
 import { dateFilterRange, filterByDate, formatDate, money, PAGE_SIZES } from "../lib/utils";
 import DateFilterControls from "./DateFilterControls";
 import Modal, { stopPropagation } from "./Modal";
+import { GearIcon } from "./Icons";
 import Pagination, { usePagedRows } from "./Pagination";
 
 type Direction = "in" | "out" | null;
@@ -76,7 +77,7 @@ export default function TransactionListModal({ title, subtitle, transactions, em
                 aria-expanded={showFilters}
                 title="Filters"
               >
-                ⚙
+                <GearIcon />
               </button>
             )}
             <button type="button" onClick={onClose} aria-label="Close">×</button>
@@ -113,19 +114,19 @@ export default function TransactionListModal({ title, subtitle, transactions, em
           </div>
         )}
         <div className="tableWrap">
-          <table>
+          <table className="cardTable">
             <thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Money In</th><th>Money Out</th><th>Notes</th></tr></thead>
             <tbody>
               {pageRows.map((item) => {
                 const side = direction(item);
                 return (
                   <tr key={item.id}>
-                    <td>{formatDate(item.createdAt)}</td>
-                    <td>{item.title}</td>
-                    <td>{item.type}</td>
-                    <td className="moneyIn">{side === "in" ? money(amountOf(item)) : ""}</td>
-                    <td className="moneyOut">{side === "out" ? money(amountOf(item)) : ""}</td>
-                    <td>{item.notes}</td>
+                    <td data-label="Date" className="cardDate">{formatDate(item.createdAt)}</td>
+                    <td className="cardTitle">{item.title}</td>
+                    <td data-label="Type">{item.type}</td>
+                    <td data-label="Money in" className="moneyIn">{side === "in" ? money(amountOf(item)) : ""}</td>
+                    <td data-label="Money out" className="moneyOut">{side === "out" ? money(amountOf(item)) : ""}</td>
+                    <td data-label="Notes" className="cardWide">{item.notes}</td>
                   </tr>
                 );
               })}

@@ -6,11 +6,12 @@ import DateFilterControls from "../components/DateFilterControls";
 import SettingsFab from "../components/SettingsFab";
 import type { Expense } from "../lib/types";
 import type { DateFilter } from "../lib/utils";
+import { MFS_TYPES, MOBILE_BANKING, OPENING_BALANCE } from "../lib/accounts";
 import { byNewest, categories, dateFilterRange, filterByDate, LOAN_TYPES, money } from "../lib/utils";
 
 const ALL = "All";
-const TYPES = ["Expense", "Income", ...LOAN_TYPES, "Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"];
-const ACCOUNTS = ["Cash", "Bank"];
+const TYPES = ["Expense", "Income", ...LOAN_TYPES, "Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer", ...MFS_TYPES, OPENING_BALANCE];
+const ACCOUNTS = ["Cash", "Bank", MOBILE_BANKING];
 const DEFAULT_DATE_FILTER: DateFilter = { period: "currentMonth", from: "", to: "" };
 
 /** Known values first, then any extra values found in the data. */
@@ -26,6 +27,15 @@ export const totalsOf = (rows: Expense[]) => {
 export const signed = (value: number) => (value > 0 ? "+" : "") + money(value);
 export const netClass = (value: number) => (value > 0 ? "moneyIn" : value < 0 ? "moneyOut" : "");
 
+/** Every typed word must appear somewhere in the transaction (any order, any case). */
+function matchesSearch(item: Expense, words: string[]) {
+  if (!words.length) return true;
+  const text = [item.title, item.notes, item.category, item.type, item.person, item.sourceBank, item.destinationBank, item.account, String(item.amount)]
+    .join(" ")
+    .toLowerCase();
+  return words.every((word) => text.includes(word));
+}
+
 type FiltersValue = {
   /** Rows matching every filter, newest first. */
   transactions: Expense[];
@@ -34,6 +44,9 @@ type FiltersValue = {
   hasFilters: boolean;
   /** Changes whenever any filter changes (lists use it to go back to page 1). */
   filterKey: string;
+  /** Free-text search over description, notes, category, person and bank. */
+  search: string;
+  setSearch: (text: string) => void;
   /** Show only one day (used by the Daily tab to open a day in the list). */
   showDay: (day: string) => void;
 };
@@ -53,6 +66,8 @@ export default function TransactionFiltersProvider({ children }: { children: Rea
   const [categoryFilter, setCategoryFilter] = useState(ALL);
   const [accountFilter, setAccountFilter] = useState(ALL);
   const [moneyFilter, setMoneyFilter] = useState<typeof ALL | "in" | "out">(ALL);
+  const [search, setSearch] = useState("");
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const [dateFilter, setDateFilter] = useState<DateFilter>(DEFAULT_DATE_FILTER);
 
   const periodLabel = dateFilterRange(dateFilter).label;
@@ -63,8 +78,10 @@ export default function TransactionFiltersProvider({ children }: { children: Rea
       && (categoryFilter === ALL || item.category === categoryFilter)
       && (accountFilter === ALL || item.account === accountFilter)
       && (moneyFilter === ALL || (moneyFilter === "in" ? item.moneyIn > 0 : item.moneyOut > 0))
+      && matchesSearch(item, words)
     ),
-    [periodTransactions, typeFilter, categoryFilter, accountFilter, moneyFilter]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [periodTransactions, typeFilter, categoryFilter, accountFilter, moneyFilter, words.join(" ")]
   );
   const filters = [
     { label: "Type", value: typeFilter, set: setTypeFilter, options: optionsFrom(TYPES, periodTransactions.map((item) => item.type)) },
@@ -72,7 +89,7 @@ export default function TransactionFiltersProvider({ children }: { children: Rea
     { label: "Account", value: accountFilter, set: setAccountFilter, options: optionsFrom(ACCOUNTS, periodTransactions.map((item) => item.account)) },
   ];
   const hasFilters = typeFilter !== ALL || categoryFilter !== ALL || accountFilter !== ALL || moneyFilter !== ALL || dateFilter.period !== DEFAULT_DATE_FILTER.period;
-  const filterKey = JSON.stringify([typeFilter, categoryFilter, accountFilter, moneyFilter, dateFilter]);
+  const filterKey = JSON.stringify([typeFilter, categoryFilter, accountFilter, moneyFilter, dateFilter, search.trim()]);
 
   function clearFilters() {
     setTypeFilter(ALL);
@@ -87,6 +104,8 @@ export default function TransactionFiltersProvider({ children }: { children: Rea
     periodLabel,
     hasFilters,
     filterKey,
+    search,
+    setSearch,
     showDay: (day) => setDateFilter({ period: "custom", from: day, to: day }),
   };
 

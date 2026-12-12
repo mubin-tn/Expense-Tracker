@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { money } from "../lib/utils";
 
-export type Tone = "blue" | "teal" | "indigo" | "red" | "amber" | "net";
+export type Tone = "blue" | "teal" | "indigo" | "red" | "amber" | "pink" | "net";
 
 /**
  * One figure in a summary row: coloured icon, label and value. A number is
@@ -48,4 +48,5 @@ export const CheckGlyph = () => <svg {...glyph}><circle cx="12" cy="12" r="9" />
 export const CrossGlyph = () => <svg {...glyph}><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></svg>;
 export const PeopleGlyph = () => <svg {...glyph}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.2 2.5 3.5 5.2" /></svg>;
 export const BookGlyph = () => <svg {...glyph}><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z" /><path d="M4 20a2 2 0 0 0 2 1h13v-3" /></svg>;
+export const PhoneGlyph = () => <svg {...glyph}><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M10.5 18.5h3" /><path d="M9.5 8.5h5M9.5 12h3" /></svg>;
 export const MosqueGlyph = () => <svg {...glyph}><path d="M12 3c-3 2-5 4-5 7h10c0-3-2-5-5-7z" /><path d="M5 21V10M19 21V10M5 21h14M9 21v-4a3 3 0 0 1 6 0v4" /></svg>;

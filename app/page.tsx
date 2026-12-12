@@ -6,7 +6,9 @@ import type { Expense } from "./lib/types";
 import type { DateFilter } from "./lib/utils";
 import { dateFilterRange, EXPENSE_TYPES, filterByDate, formatDate, getPeriodRange, INCOME_TYPES, money } from "./lib/utils";
 import DateFilterControls from "./components/DateFilterControls";
-import { ArrowGlyph, BankGlyph, CashGlyph, ChartGlyph, CoinsGlyph, StatSummary, StatTile } from "./components/StatTile";
+import BudgetPanel from "./components/BudgetPanel";
+import { balanceEffect } from "./lib/accounts";
+import { ArrowGlyph, BankGlyph, CashGlyph, ChartGlyph, CoinsGlyph, PhoneGlyph, StatSummary, StatTile } from "./components/StatTile";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -74,22 +76,11 @@ export default function BalanceSummaryPage() {
     return sum;
   }, 0);
 
-  const bank = balanceExpenses.reduce((sum, item) => {
-    if (item.type === "Cash Withdraw") return sum - item.amount;
-    if (item.type === "Cash Deposit") return sum + item.amount;
-    if (item.type === "Loan Taken" || item.type === "Income") return item.account === "Bank" ? sum + item.amount : sum;
-    if (item.type === "Loan Repayment" || item.type === "Loan Given" || item.type === "Expense") return item.account === "Bank" ? sum - item.amount : sum;
-    if (item.type === "Loan Returned") return item.account === "Bank" ? sum + item.amount : sum;
-    return sum;
-  }, 0);
-
-  const cash = balanceExpenses.reduce((sum, item) => {
-    if (item.type === "Cash Withdraw") return sum + item.amount;
-    if (item.type === "Cash Deposit") return sum - item.amount;
-    if (item.type === "Loan Taken" || item.type === "Income" || item.type === "Loan Returned") return item.account !== "Bank" ? sum + item.amount : sum;
-    if (item.type === "Loan Repayment" || item.type === "Loan Given" || item.type === "Expense") return item.account !== "Bank" ? sum - item.amount : sum;
-    return sum;
-  }, 0);
+  // Cash, bank and mobile banking balances; each type's effect is in lib/accounts.
+  const { bank, cash, mfs } = useMemo(() => balanceExpenses.reduce((sum, item) => {
+    const effect = balanceEffect(item);
+    return { bank: sum.bank + effect.bank, cash: sum.cash + effect.cash, mfs: sum.mfs + effect.mfs };
+  }, { bank: 0, cash: 0, mfs: 0 }), [balanceExpenses]);
 
   const categoryTotals = useMemo(() => totalsByCategory(periodExpenses), [periodExpenses]);
   const pieCategoryTotals = useMemo(() => totalsByCategory(pieExpenses), [pieExpenses]);
@@ -152,7 +143,8 @@ export default function BalanceSummaryPage() {
     return { total, gradient, rows };
   }, [pieCategoryTotals]);
 
-  const netWorth = bank + cash - loansStillOwed + loansOwedToMe;
+  const totalMoney = bank + mfs + cash;
+  const netWorth = totalMoney - loansStillOwed + loansOwedToMe;
   const periodTotals = monthData.reduce(
     (sum, month) => ({ income: sum.income + month.income, expense: sum.expense + month.expense, saved: sum.saved + month.income - month.expense }),
     { income: 0, expense: 0, saved: 0 }
@@ -165,10 +157,11 @@ export default function BalanceSummaryPage() {
 
   return (
     <>
-      <StatSummary title="Summary" chip={balanceAsOf}>
+      <StatSummary title="Summary" chip={balanceAsOf} columns={4}>
         <StatTile tone="blue" icon={<BankGlyph />} label="Bank balance" value={bank} />
+        <StatTile tone="pink" icon={<PhoneGlyph />} label="Mobile banking" value={mfs} />
         <StatTile tone="teal" icon={<CashGlyph />} label="Cash in hand" value={cash} />
-        <StatTile tone="indigo" icon={<CoinsGlyph />} label="Total money" value={bank + cash} />
+        <StatTile tone="indigo" icon={<CoinsGlyph />} label="Total money" value={totalMoney} />
         <StatTile tone="red" icon={<ArrowGlyph down />} label="Loans still owed" value={loansStillOwed} />
         <StatTile tone="amber" icon={<ArrowGlyph />} label="Loans owed to me" value={loansOwedToMe} />
         <StatTile tone="net" icon={<ChartGlyph />} label="Net worth" value={netWorth} highlight negative={netWorth < 0} />
@@ -206,6 +199,8 @@ export default function BalanceSummaryPage() {
           )}
         </div>
       </section>
+
+      <BudgetPanel />
 
       <section className="middleGrid bsGrid">
         <div className="panel bsPanel">

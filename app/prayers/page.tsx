@@ -5,7 +5,7 @@ import Modal, { stopPropagation } from "../components/Modal";
 import Pagination, { usePagedRows } from "../components/Pagination";
 import type { PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus, RecitationKey } from "../lib/types";
 import { getLocalDateString, PAGE_SIZES } from "../lib/utils";
-import { EditIcon } from "../components/Icons";
+import { EditIcon, HistoryIcon } from "../components/Icons";
 import { BookGlyph, CalendarGlyph, ChartGlyph, CrossGlyph, MosqueGlyph, PeopleGlyph, StatSummary, StatTile } from "../components/StatTile";
 
 const prayers: [PrayerKey, string][] = [
@@ -230,7 +230,7 @@ export default function PrayersPage() {
           </div>
           <div className="prayerHeaderActions">
             <button type="button" className="viewTransactionsButton prayerHistoryButton" onClick={() => setShowHistory(true)}>
-              🕒 Prayer history
+              <HistoryIcon /> Prayer history
             </button>
             <div className="prayerDateLabel">
               <label htmlFor="prayerDate">Calendar date</label>
@@ -305,7 +305,7 @@ export default function PrayersPage() {
           <div className="transactionDetailModal prayerHistoryModal" onMouseDown={stopPropagation}>
             <div className="formHead">
               <div>
-                <h2>🕒 Prayer history</h2>
+                <h2 className="iconHeading"><HistoryIcon size={20} /> Prayer history</h2>
                 <p>Saved prayer records</p>
               </div>
               <div className="prayerModalActions">

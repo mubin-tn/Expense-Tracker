@@ -10,6 +10,14 @@ type DataContextValue = {
   /** Bank chosen first in the transaction form ("" = none). */
   defaultBank: string;
   setDefaultBank: (name: string) => Promise<void>;
+  /** Names that may be added as banks / wallets (kept in the database by the admin). */
+  institutions: { bank: string[]; mfs: string[] };
+  /** Mobile banking (MFS) wallets, e.g. bKash, Nagad. */
+  mfsAccounts: string[];
+  defaultMfs: string;
+  setDefaultMfs: (name: string) => Promise<void>;
+  addMfs: (name: string) => Promise<void>;
+  removeMfs: (name: string) => Promise<void>;
   setBankAccounts: Dispatch<SetStateAction<string[]>>;
   loanPeople: string[];
   setLoanPeople: Dispatch<SetStateAction<string[]>>;
@@ -35,13 +43,25 @@ async function fetchJson(url: string) {
   return response.json();
 }
 
-async function postName(url: string, name: string) {
-  await fetch(url, {
+async function postName(url: string, name: string, extra: Record<string, string> = {}) {
+  const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, ...extra }),
   });
+  if (!response.ok) throw new Error("Save failed");
 }
+
+async function patchDefault(name: string, kind: "bank" | "mfs") {
+  const response = await fetch("/api/bank-accounts", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, kind }),
+  });
+  if (!response.ok) throw new Error("Could not set default");
+}
+
+type AccountRow = { name: string; kind?: string; isDefault?: boolean };
 
 async function deleteName(url: string, name: string) {
   const response = await fetch(`${url}?name=${encodeURIComponent(name)}`, { method: "DELETE" });
@@ -59,6 +79,9 @@ export default function DataProvider({ children }: { children: ReactNode }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [bankAccounts, setBankAccounts] = useState<string[]>([]);
   const [defaultBank, setDefaultBankState] = useState("");
+  const [mfsAccounts, setMfsAccounts] = useState<string[]>([]);
+  const [defaultMfs, setDefaultMfsState] = useState("");
+  const [institutions, setInstitutions] = useState<{ bank: string[]; mfs: string[] }>({ bank: [], mfs: [] });
   const [loanPeople, setLoanPeople] = useState<string[]>([]);
   // undefined = dialog closed, null = adding, Expense = editing
   const [editing, setEditing] = useState<Expense | null | undefined>(undefined);
@@ -66,7 +89,8 @@ export default function DataProvider({ children }: { children: ReactNode }) {
   async function loadExpenses() {
     try {
       const data = await fetchJson("/api/expenses");
-      if (Array.isArray(data) && data.length) setExpenses(data);
+      // An empty list is a real answer too (e.g. every transaction deleted).
+      if (Array.isArray(data)) setExpenses(data);
     } catch {
       /* keep current data */
     }
@@ -77,11 +101,19 @@ export default function DataProvider({ children }: { children: ReactNode }) {
     fetchJson("/api/loan-people")
       .then((data) => Array.isArray(data) && setLoanPeople(uniqueNames(data)))
       .catch(() => {});
+    fetchJson("/api/institutions")
+      .then((data) => Array.isArray(data?.bank) && Array.isArray(data?.mfs) && setInstitutions(data))
+      .catch(() => {});
     fetchJson("/api/bank-accounts")
       .then((data) => {
         if (!Array.isArray(data)) return;
-        setBankAccounts(uniqueNames(data));
-        setDefaultBankState(data.find((row: { isDefault?: boolean }) => row.isDefault)?.name ?? "");
+        const rows = data as AccountRow[];
+        const banks = rows.filter((row) => row.kind !== "mfs");
+        const wallets = rows.filter((row) => row.kind === "mfs");
+        setBankAccounts(uniqueNames(banks));
+        setDefaultBankState(banks.find((row) => row.isDefault)?.name ?? "");
+        setMfsAccounts(uniqueNames(wallets));
+        setDefaultMfsState(wallets.find((row) => row.isDefault)?.name ?? "");
       })
       .catch(() => {});
   }, []);
@@ -111,19 +143,30 @@ export default function DataProvider({ children }: { children: ReactNode }) {
     bankAccounts,
     defaultBank,
     async setDefaultBank(name) {
-      const response = await fetch("/api/bank-accounts", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      if (!response.ok) throw new Error("Could not set default bank");
+      await patchDefault(name, "bank");
       setDefaultBankState(name);
+    },
+    institutions,
+    mfsAccounts,
+    defaultMfs,
+    async setDefaultMfs(name) {
+      await patchDefault(name, "mfs");
+      setDefaultMfsState(name);
+    },
+    async addMfs(name) {
+      await postName("/api/bank-accounts", name, { kind: "mfs" });
+      setMfsAccounts((wallets) => Array.from(new Set([...wallets, name])));
+    },
+    async removeMfs(name) {
+      await deleteName("/api/bank-accounts", name);
+      setMfsAccounts((wallets) => wallets.filter((wallet) => wallet !== name));
+      setDefaultMfsState((current) => (current === name ? "" : current));
     },
     setBankAccounts,
     loanPeople,
     setLoanPeople,
     async addBank(name) {
-      await postName("/api/bank-accounts", name);
+      await postName("/api/bank-accounts", name, { kind: "bank" });
       setBankAccounts((banks) => Array.from(new Set([...banks, name])));
     },
     async addPerson(name) {
@@ -157,6 +200,8 @@ export default function DataProvider({ children }: { children: ReactNode }) {
           editing={editing}
           bankAccounts={bankAccounts}
           defaultBank={defaultBank}
+          mfsAccounts={mfsAccounts}
+          defaultMfs={defaultMfs}
           people={personOptions}
           descriptions={descriptions}
           notes={notes}

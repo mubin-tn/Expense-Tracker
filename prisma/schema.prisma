@@ -42,6 +42,8 @@ model BankAccount {
   name      String
   /// Pre-selected in the transaction form when the account is Bank
   isDefault Boolean @default(false)
+  /// "bank" or "mfs" (a mobile banking wallet such as bKash or Nagad)
+  kind      String  @default("bank")
   userId    String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -86,6 +88,7 @@ model User {
   bankAccounts  BankAccount[]
   loanPeople    LoanPerson[]
   prayerRecords PrayerRecord[]
+  budgets       Budget[]
 
   @@unique([email])
   @@map("user")
@@ -223,4 +226,26 @@ model QuranSyncState {
   etags        Json      @default("{}")
   lastSyncedAt DateTime?
   lastError    String?
+}
+
+/// Bank and mobile banking (MFS) names users can choose from. Maintained by
+/// the admin directly in the database; users only pick from this list.
+model FinancialInstitution {
+  id   Int    @id @default(autoincrement())
+  name String
+  /// "bank" or "mfs"
+  kind String
+
+  @@unique([kind, name])
+}
+
+/// Monthly spending limit for one category.
+model Budget {
+  id       Int    @id @default(autoincrement())
+  category String
+  amount   Float
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
 }

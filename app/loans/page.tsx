@@ -80,22 +80,22 @@ export default function LoansPage() {
       <section className="panel bsTablePanel loansSummaryPanel">
         <h2>Lenders and borrowers</h2>
         <div className="tableWrap">
-          <table>
+          <table className="cardTable">
             <thead><tr><th>Person</th><th>Loan Taken</th><th>Repaid</th><th>I Owe</th><th>Loan Given</th><th>Returned to Me</th><th>Owed to Me</th><th>Status</th><th>View</th></tr></thead>
             <tbody>
               {pagedRows.map((row) => {
                 const status = row.owedByMe > 0 && row.owedToMe > 0 ? ["Both", "warn"] : row.owedByMe > 0 ? ["I owe", "negative"] : row.owedToMe > 0 ? ["Owes me", ""] : ["Settled", "neutral"];
                 return (
                   <tr key={row.name}>
-                    <td><span className="bsPerson"><i aria-hidden="true">{row.name.charAt(0).toUpperCase()}</i>{row.name}</span></td>
-                    <td>{money(row.taken)}</td>
-                    <td>{money(row.repaid)}</td>
-                    <td className="moneyOut">{row.owedByMe > 0 ? money(row.owedByMe) : "–"}</td>
-                    <td>{money(row.given)}</td>
-                    <td>{money(row.returned)}</td>
-                    <td className="moneyIn">{row.owedToMe > 0 ? money(row.owedToMe) : "–"}</td>
-                    <td><span className={`bsPill ${status[1]}`}>{status[0]}</span></td>
-                    <td><button type="button" className="viewTransactionsButton" onClick={() => setSelectedPerson(row.name)} aria-label={`View transactions with ${row.name}`} title="View transactions"><ViewIcon /></button></td>
+                    <td className="cardTitle"><span className="bsPerson"><i aria-hidden="true">{row.name.charAt(0).toUpperCase()}</i>{row.name}</span></td>
+                    <td data-label="Loan taken">{money(row.taken)}</td>
+                    <td data-label="Repaid">{money(row.repaid)}</td>
+                    <td data-label="I owe" className="moneyOut">{row.owedByMe > 0 ? money(row.owedByMe) : "–"}</td>
+                    <td data-label="Loan given">{money(row.given)}</td>
+                    <td data-label="Returned to me">{money(row.returned)}</td>
+                    <td data-label="Owed to me" className="moneyIn">{row.owedToMe > 0 ? money(row.owedToMe) : "–"}</td>
+                    <td data-label="Status"><span className={`bsPill ${status[1]}`}>{status[0]}</span></td>
+                    <td className="cardAction"><button type="button" className="viewTransactionsButton" onClick={() => setSelectedPerson(row.name)} aria-label={`View transactions with ${row.name}`} title="View transactions"><ViewIcon /></button></td>
                   </tr>
                 );
               })}

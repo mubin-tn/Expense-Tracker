@@ -615,3 +615,76 @@ button[aria-busy="true"] { cursor: progress; opacity: .85; }
 .defaultToggle { flex: none; padding: 4px 9px; border: 1px solid #ccd5e1; border-radius: 999px; background: white; color: #526176; font-size: 12px; font-weight: 700; cursor: pointer; }
 .defaultToggle:hover { border-color: #214f91; color: #214f91; }
 .defaultToggle.isDefault { border-color: #f0c46a; background: #fdf3e2; color: #a86607; }
+
+/* Mobile banking tile; with 7 tiles in 4 columns the last one spans two */
+.bsStat.tone-pink { --tone: #c2185b; --tint: #fce4ef; }
+.bsStatGrid.cols-4 > .bsStat:nth-child(7):last-child { grid-column: span 2; }
+.bsPerson.wallet i { border-radius: 8px; background: #fce4ef; color: #c2185b; }
+.bsPerson.wallet svg { width: 16px; height: 16px; }
+
+/* Bank to Bank / MFS to MFS: From ⇄ To */
+.transferRow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
+.swapButton { width: 38px; height: 38px; margin-bottom: 1px; border: 1px solid #ccd5e1; border-radius: 50%; background: #f3f6fb; color: #214f91; font-size: 18px; font-weight: 700; cursor: pointer; transition: transform .2s; }
+.swapButton:hover:not(:disabled) { border-color: #214f91; background: #e7efff; transform: rotate(180deg); }
+.swapButton:disabled { opacity: .4; cursor: default; }
+.manageHint { margin-top: -6px; color: #7b8798; font-size: 12px; }
+.peopleForm select { width: 100%; border: 1px solid #ccd5e1; border-radius: 6px; padding: 9px 10px; background: white; }
+
+/* Transfers between own accounts: neither in nor out */
+.transferAmount { color: #5b4bd6; font-weight: 700; white-space: nowrap; }
+.transferAmount small { margin-left: 6px; color: #8a96a8; font-weight: 400; }
+.accountBalance { font-weight: 800; color: #173d73; white-space: nowrap; }
+.accountBalance.negative { color: #c62828; }
+.transferAmount.opening { color: #0f8a74; }
+
+/* Transactions: search + export */
+.txnToolbar { gap: 10px; }
+.txnSearch { flex: 1 1 260px; position: relative; display: flex !important; align-items: center; color: #7b8798; }
+.txnSearch svg { position: absolute; left: 11px; pointer-events: none; }
+.txnSearch input { width: 100%; padding: 9px 12px 9px 34px !important; }
+
+/* Budgets */
+.budgetHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 12px; background: linear-gradient(90deg, #234f8d, #1d4380); }
+.budgetHead h2 { background: none !important; }
+.budgetHead .secondaryButton { padding: 6px 12px; border-color: rgba(255,255,255,.5); background: rgba(255,255,255,.12); color: white; }
+.budgetTotal { display: flex; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #eef1f5; color: #526176; font-size: 14px; }
+.budgetTotal strong { color: #172033; }
+.budgetTotal > span:last-child { font-weight: 800; }
+.budgetList { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 18px; padding: 4px 16px 10px; }
+.budgetRow { padding: 10px 0; border-bottom: 1px solid #eef1f5; }
+.budgetTop { display: flex; justify-content: space-between; gap: 10px; color: #26354d; font-size: 14px; font-weight: 700; }
+.budgetTop small { color: #8a96a8; font-weight: 400; }
+.budgetBar { position: relative; height: 8px; margin: 7px 0 4px; border-radius: 999px; background: #edf1f6; overflow: hidden; }
+.budgetBar::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--pace); width: 2px; background: rgba(23, 61, 115, .35); }
+.budgetBar b { display: block; height: 100%; border-radius: inherit; background: #22a06b; }
+.budgetRow.near .budgetBar b { background: #e0a106; }
+.budgetRow.over .budgetBar b { background: #d14343; }
+.budgetRow > small { color: #8a96a8; font-size: 12px; }
+.budgetRow.over > small { color: #c62828; font-weight: 700; }
+.budgetForm { width: min(560px, 100%); }
+.budgetInputs { display: grid; gap: 6px; }
+.budgetInputs label { display: grid !important; grid-template-columns: 1fr 140px; align-items: center; gap: 10px; }
+.budgetInputs label span { display: grid; font-weight: 700; }
+.budgetInputs label small { color: #8a96a8; font-weight: 400; font-size: 11px; }
+
+/* SVG icons inside buttons and headings line up with the text */
+.defaultToggle, .prayerHistoryButton, .iconHeading, .modalFilterButton, .quranSettingsFab { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.prayerIcon svg { display: block; }
+
+/* Phones: each table row becomes a card (label above each value) */
+@media (max-width: 600px) {
+  table.cardTable { min-width: 0 !important; }
+  .cardTable thead, .cardTable tfoot { display: none; }
+  .cardTable tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 12px 14px; border-bottom: 1px solid #e6ebf2; background: white !important; }
+  .cardTable tbody tr:hover { background: #f7f9fc !important; }
+  .cardTable tbody td { display: flex; flex-direction: column; gap: 2px; min-width: 0; height: auto !important; padding: 0 !important; border: 0 !important; font-size: 13px; overflow-wrap: anywhere; }
+  .cardTable td[data-label]::before { content: attr(data-label); color: #8a96a8; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .cardTable td:empty, .cardTable td[data-label="Notes"]:empty { display: none; }
+  .cardTable td[colspan] { grid-column: 1 / -1; }
+  .cardTable td.cardTitle { grid-column: 1 / -1; order: -2; font-size: 15px; font-weight: 700; color: #172033; }
+  .cardTable td.cardDate { order: -1; }
+  .cardTable td.cardWide { grid-column: 1 / -1; }
+  .cardTable td.cardAction { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; }
+  .cardTable td.cardAction .rowActions button, .cardTable td.cardAction .viewTransactionsButton { min-width: 40px; min-height: 34px; }
+  .cardTable .emptyLoanSummary { display: block; text-align: center; }
+}

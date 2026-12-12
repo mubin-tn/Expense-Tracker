@@ -4,3 +4,10 @@ node_modules
 .vercel
 .env*
 !.env.example
+
+# Build caches
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# Local database backups (npm run db:backup)
+backups/

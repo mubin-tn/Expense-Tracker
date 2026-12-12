@@ -7,6 +7,7 @@ import type { Expense } from "../lib/types";
 import { formatDate, money, PAGE_SIZES, paginate } from "../lib/utils";
 import { DeleteIcon, EditIcon } from "../components/Icons";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { OPENING_BALANCE, transferRoute } from "../lib/accounts";
 import { ArrowGlyph, ChartGlyph, ListGlyph, StatSummary, StatTile } from "../components/StatTile";
 import { netClass, signed, totalsOf, useTransactionFilters } from "./TransactionFilters";
 
@@ -79,7 +80,7 @@ export default function TransactionsPage() {
     <section className="panel bsTablePanel transactionsPanel">
       <h2>All transactions <span>({scopeLabel})</span></h2>
       <div className="tableWrap">
-        <table>
+        <table className="cardTable">
           <thead>
             <tr>
               <th>Date</th>
@@ -96,15 +97,27 @@ export default function TransactionsPage() {
           <tbody>
             {pagedRows.map((item) => (
               <tr key={item.id}>
-                <td>{formatDate(item.createdAt)}</td>
-                <td>{item.title}</td>
-                <td><span className="bsTag">{item.type}</span></td>
-                <td>{item.category}</td>
-                <td>{item.account}</td>
-                <td className="moneyIn">{item.moneyIn ? money(item.moneyIn) : ""}</td>
-                <td className="moneyOut">{item.moneyOut ? money(item.moneyOut) : ""}</td>
-                <td>{item.notes}</td>
-                <td>
+                <td data-label="Date" className="cardDate">{formatDate(item.createdAt)}</td>
+                <td className="cardTitle">{item.title}</td>
+                <td data-label="Type"><span className="bsTag">{item.type}</span></td>
+                <td data-label="Category">{item.category}</td>
+                <td data-label="Account">{item.account}</td>
+                {item.type === OPENING_BALANCE ? (
+                  <td colSpan={2} data-label="Amount" className="transferAmount opening cardAmount" title="Money the account already had: not income">
+                    {money(item.amount)} <small>opening balance · {item.destinationBank || item.sourceBank || item.account}</small>
+                  </td>
+                ) : transferRoute(item) ? (
+                  <td colSpan={2} data-label="Amount" className="transferAmount cardAmount" title="Transfer between your own accounts: not income or spending">
+                    ⇄ {money(item.amount)} <small>{transferRoute(item)}</small>
+                  </td>
+                ) : (
+                  <>
+                    <td data-label="Money in" className="moneyIn cardAmount">{item.moneyIn ? money(item.moneyIn) : ""}</td>
+                    <td data-label="Money out" className="moneyOut cardAmount">{item.moneyOut ? money(item.moneyOut) : ""}</td>
+                  </>
+                )}
+                <td data-label="Notes" className="cardWide">{item.notes}</td>
+                <td className="cardAction">
                   <div className="rowActions">
                     <button className="edit" onClick={() => openEdit(item)} aria-label="Edit transaction" title="Edit"><EditIcon /></button>
                     <button className="delete" onClick={() => setPendingDelete(item)} aria-label="Delete transaction" title="Delete"><DeleteIcon /></button>

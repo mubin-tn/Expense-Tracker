@@ -4,12 +4,12 @@ import { ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import DataProvider, { useData } from "./DataProvider";
-import { LogoutIcon } from "./Icons";
+import { LogoutIcon, MoonIcon } from "./Icons";
 
 const tabs = [
   { href: "/", label: "Balance Summary" },
   { href: "/loans", label: "Loan Summary" },
-  { href: "/banks", label: "Banks Summary" },
+  { href: "/banks", label: "Banks & MFS" },
   { href: "/transactions", label: "Transactions" },
   { href: "/prayers", label: "Prayers" },
   { href: "/quran", label: "Quran" },
@@ -80,7 +80,7 @@ function Shell({ children }: { children: ReactNode }) {
         <div className="topbarActions">
           {pathname === "/" && (
             <div className="prayerStatus" title="Next prayer time in Dhaka">
-              <span className="prayerIcon" aria-hidden="true">☾</span>
+              <span className="prayerIcon" aria-hidden="true"><MoonIcon size={18} /></span>
               <div>
                 <small>Next prayer</small>
                 <strong>{prayerStatus}</strong>

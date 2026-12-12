@@ -9,6 +9,7 @@ type Props = {
   suggestions: string[];
   required?: boolean;
   limit?: number;
+  placeholder?: string;
 };
 
 /**
@@ -16,7 +17,7 @@ type Props = {
  * Matches that start with the typed text come first, then ones containing it.
  * ↑/↓ to move, Enter or tap to pick, Esc to close.
  */
-export default function SuggestInput({ value, onChange, suggestions, required, limit = 6 }: Props) {
+export default function SuggestInput({ value, onChange, suggestions, required, limit = 6, placeholder }: Props) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const listId = useId();
@@ -82,6 +83,7 @@ export default function SuggestInput({ value, onChange, suggestions, required, l
       <input
         value={value}
         required={required}
+        placeholder={placeholder}
         autoComplete="off"
         role="combobox"
         aria-expanded={showList}
