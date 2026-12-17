@@ -29,6 +29,9 @@ type DataContextValue = {
   /** Opens the add form; `prefill` sets starting values (e.g. a loan repayment). */
   openAdd: (prefill?: TransactionPrefill) => void;
   openEdit: (item: Expense) => void;
+  /** Categories hidden from the pick lists (see CategoryChooser). */
+  hiddenCategories: string[];
+  setHiddenCategories: (hidden: string[]) => Promise<void>;
 };
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -87,6 +90,7 @@ export default function DataProvider({ children }: { children: ReactNode }) {
   // undefined = dialog closed, null = adding, Expense = editing
   const [editing, setEditing] = useState<Expense | null | undefined>(undefined);
   const [prefill, setPrefill] = useState<TransactionPrefill | undefined>(undefined);
+  const [hiddenCategories, setHiddenCategoriesState] = useState<string[]>([]);
 
   async function loadExpenses() {
     try {
@@ -102,6 +106,9 @@ export default function DataProvider({ children }: { children: ReactNode }) {
     loadExpenses();
     fetchJson("/api/loan-people")
       .then((data) => Array.isArray(data) && setLoanPeople(uniqueNames(data)))
+      .catch(() => {});
+    fetchJson("/api/category-preferences")
+      .then((data) => Array.isArray(data?.hidden) && setHiddenCategoriesState(data.hidden))
       .catch(() => {});
     fetchJson("/api/institutions")
       .then((data) => Array.isArray(data?.bank) && Array.isArray(data?.mfs) && setInstitutions(data))
@@ -194,6 +201,16 @@ export default function DataProvider({ children }: { children: ReactNode }) {
       setEditing(null);
     },
     openEdit: (item) => setEditing(item),
+    hiddenCategories,
+    async setHiddenCategories(hidden) {
+      const response = await fetch("/api/category-preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hidden }),
+      });
+      if (!response.ok) throw new Error("Save failed");
+      setHiddenCategoriesState((await response.json()).hidden);
+    },
   };
 
   return (
@@ -211,6 +228,8 @@ export default function DataProvider({ children }: { children: ReactNode }) {
           people={personOptions}
           descriptions={descriptions}
           notes={notes}
+          hiddenCategories={hiddenCategories}
+          onChooseCategories={value.setHiddenCategories}
           onClose={() => setEditing(undefined)}
           onSaved={() => {
             setEditing(undefined);

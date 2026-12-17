@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { Expense } from "../lib/types";
-import { categories, getLocalDateString, LOAN_TYPES, money } from "../lib/utils";
+import { categories, getLocalDateString, LOAN_TYPES, money, startingCategory } from "../lib/utils";
+import CategoryChooser from "./CategoryChooser";
 import { type AccountKind, accountForType, kindOfAccount, MFS_FEE, MOBILE_BANKING, OPENING_BALANCE, TRANSFERS } from "../lib/accounts";
 import Modal, { stopPropagation } from "./Modal";
 import SuggestInput from "./SuggestInput";
@@ -94,18 +95,22 @@ type Props = {
   descriptions: string[];
   /** Notes used before, most recent first. */
   notes: string[];
+  /** Categories the user hid; still shown when a transaction already uses one. */
+  hiddenCategories: string[];
+  onChooseCategories: (hidden: string[]) => Promise<void>;
   onClose: () => void;
   onSaved: () => void;
 };
 
-export default function TransactionFormModal({ editing, prefill, bankAccounts, defaultBank, mfsAccounts, defaultMfs, people, descriptions, notes, onClose, onSaved }: Props) {
+export default function TransactionFormModal({ editing, prefill, bankAccounts, defaultBank, mfsAccounts, defaultMfs, people, descriptions, notes, hiddenCategories, onChooseCategories, onClose, onSaved }: Props) {
   const [form, setForm] = useState(() => {
     if (editing) return formFromExpense(editing);
-    const start = { ...emptyForm(), ...prefill };
+    const start = { ...emptyForm(), category: startingCategory(hiddenCategories), ...prefill };
     // A prefilled fixed type (loans, transfers…) also fixes its category.
     return prefill?.type && FIXED_CATEGORY_TYPES.includes(prefill.type) ? { ...start, category: prefill.type } : start;
   });
   const [saving, setSaving] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [error, setError] = useState("");
   const lists: Lists = { bank: bankAccounts, mfs: mfsAccounts };
   // The only one, else the default (if it still exists).
@@ -190,7 +195,7 @@ export default function TransactionFormModal({ editing, prefill, bankAccounts, d
       ...form,
       type,
       account: accountForType(type, baseAccount),
-      category: FIXED_CATEGORY_TYPES.includes(type) ? type : FIXED_CATEGORY_TYPES.includes(form.category) ? "Other Expense" : form.category,
+      category: FIXED_CATEGORY_TYPES.includes(type) ? type : FIXED_CATEGORY_TYPES.includes(form.category) ? startingCategory(hiddenCategories) : form.category,
     }, lists, preferred));
   }
 
@@ -276,9 +281,12 @@ export default function TransactionFormModal({ editing, prefill, bankAccounts, d
         </div>
         {!FIXED_CATEGORY_TYPES.includes(form.type) && (
           <label>
-            Category
+            <span className="labelRow">
+              Category
+              <button type="button" className="labelLink" onClick={() => setChoosing(true)}>Choose categories…</button>
+            </span>
             <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-              {categories.filter((category) => !FIXED_CATEGORY_TYPES.includes(category) || category === form.category)
+              {categories.filter((category) => (!FIXED_CATEGORY_TYPES.includes(category) && !hiddenCategories.includes(category)) || category === form.category)
                 .map((category) => <option key={category}>{category}</option>)}
             </select>
           </label>
@@ -353,6 +361,19 @@ export default function TransactionFormModal({ editing, prefill, bankAccounts, d
           {saving ? "Saving…" : editing ? "Update transaction" : "Save transaction"}
         </button>
       </form>
+      {choosing && (
+        <CategoryChooser
+          hidden={hiddenCategories}
+          onSave={async (hidden) => {
+            await onChooseCategories(hidden);
+            // If the picked category was just hidden, move to one still shown.
+            setForm((current) => hidden.includes(current.category) && !FIXED_CATEGORY_TYPES.includes(current.category) && !editing
+              ? { ...current, category: startingCategory(hidden) }
+              : current);
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
     </Modal>
   );
 }

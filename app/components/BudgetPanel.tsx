@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useData } from "./DataProvider";
 import Modal, { stopPropagation } from "./Modal";
 import Spinner from "./Spinner";
+import CategoryChooser from "./CategoryChooser";
 import { EXPENSE_TYPES, money, SPENDING_CATEGORIES } from "../lib/utils";
 
 type Budgets = Record<string, number>;
@@ -95,6 +96,10 @@ function BudgetEditor({ budgets, spent, onClose, onSaved }: {
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const { hiddenCategories, setHiddenCategories } = useData();
+  const [choosing, setChoosing] = useState(false);
+  // Hidden categories are left out, unless one already has a budget.
+  const shown = SPENDING_CATEGORIES.filter((category) => !hiddenCategories.includes(category) || budgets[category]);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -118,9 +123,12 @@ function BudgetEditor({ budgets, spent, onClose, onSaved }: {
           <h2>Monthly budgets</h2>
           <button type="button" onClick={onClose}>×</button>
         </div>
-        <p className="manageHint">Leave a category empty for no budget. Spent so far this month is shown under each.</p>
+        <p className="manageHint">
+          Leave a category empty for no budget. Spent so far this month is shown under each.{" "}
+          <button type="button" className="labelLink" onClick={() => setChoosing(true)}>Choose categories…</button>
+        </p>
         <div className="budgetInputs">
-          {SPENDING_CATEGORIES.map((category) => (
+          {shown.map((category) => (
             <label key={category}>
               <span>{category}<small>{spent[category] ? `spent ${money(spent[category])}` : ""}</small></span>
               <input
@@ -141,6 +149,7 @@ function BudgetEditor({ budgets, spent, onClose, onSaved }: {
           {saving ? "Saving…" : "Save budgets"}
         </button>
       </form>
+      {choosing && <CategoryChooser hidden={hiddenCategories} onSave={setHiddenCategories} onClose={() => setChoosing(false)} />}
     </Modal>
   );
 }

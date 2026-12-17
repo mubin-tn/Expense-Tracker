@@ -80,19 +80,67 @@ export function SurahPicker() {
   );
 }
 
-/** Surah name, Makki/Madani, ayah count and Bismillah. */
+/** Surah name in Arabic and the Bismillah (names and counts are in the header band). */
 export function SurahTitle({ script = "indopak" }: { script?: QuranScript }) {
   const { chapter } = useQuran();
   if (!chapter) return null;
   return (
     <div className={`quranSurahTitle ${scriptClass(script)}`}>
       <strong className="quranArabic">{chapter.nameArabic}</strong>
-      <span>{chapter.nameSimple} · {chapter.nameBangla}</span>
-      <small>
-        {chapter.revelationPlace && `${chapter.revelationPlace === "makkah" ? "মাক্কী" : "মাদানী"} · `}
-        {banglaNumber(chapter.versesCount)} আয়াত
-      </small>
       {chapter.bismillahPre && <div className="quranArabic quranBismillah">{bismillahFor(script)}</div>}
+    </div>
+  );
+}
+
+/**
+ * The blue band at the top of a Quran view: where you are, a progress bar and
+ * the main navigation — the same look as the Prayers page header.
+ */
+export function QuranHero({ eyebrow, title, meta, progress, actions }: {
+  eyebrow: string;
+  title: ReactNode;
+  meta?: ReactNode;
+  /** 0–1 */
+  progress?: number;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="quranHero">
+      <div className="quranHeroText">
+        <small>{eyebrow}</small>
+        <h2>{title}</h2>
+        {meta && <div className="quranHeroMeta">{meta}</div>}
+        {progress !== undefined && (
+          <div className="quranHeroBar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+            <span style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }} />
+          </div>
+        )}
+      </div>
+      {actions && <div className="quranHeroActions">{actions}</div>}
+    </div>
+  );
+}
+
+/** A quick on/off chip under the header (the same setting is also in ⚙). */
+export function QuickToggle({ on, onChange, children }: { on: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
+  return (
+    <button type="button" className={on ? "quranChip on" : "quranChip"} aria-pressed={on} onClick={() => onChange(!on)}>
+      <span className="quranChipDot" aria-hidden="true" />{children}
+    </button>
+  );
+}
+
+/** ‹ surah › in the header band. */
+export function HeroSurahNav() {
+  const { chapters, settings, update } = useQuran();
+  return (
+    <div className="heroNav">
+      <button type="button" onClick={() => update({ surah: settings.surah - 1 })} disabled={settings.surah <= 1} aria-label="Previous surah" title="আগের সূরা">‹</button>
+      <select value={settings.surah} onChange={(e) => update({ surah: Number(e.target.value) })} aria-label="Surah">
+        {chapters.length === 0 && <option value={settings.surah}>Loading…</option>}
+        {chapters.map((item) => <option key={item.id} value={item.id}>{item.id}. {item.nameSimple}</option>)}
+      </select>
+      <button type="button" onClick={() => update({ surah: settings.surah + 1 })} disabled={settings.surah >= 114} aria-label="Next surah" title="পরের সূরা">›</button>
     </div>
   );
 }

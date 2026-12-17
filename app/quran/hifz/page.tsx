@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MushafPage, MushafWord } from "../../lib/quran-types";
 import { buildSlots } from "./slots";
 import { useQuran } from "../QuranProvider";
-import { arabicNumber, banglaNumber, bismillahFor, BoldToggle, FontSizeControl, QuranCredit, QuranSettings, ScriptPicker, scriptClass, textFor, useSwipe } from "../QuranParts";
+import { arabicNumber, banglaNumber, bismillahFor, BoldToggle, FontSizeControl, QuickToggle, QuranCredit, QuranHero, QuranSettings, ScriptPicker, scriptClass, textFor, useSwipe } from "../QuranParts";
 
 const LAYOUTS = [
   { id: 1, name: "সৌদি ছাপা · ১৫ লাইন" },
@@ -188,29 +188,39 @@ export default function HifzPage() {
 
   return (
     <section className="panel quranPanel">
-      <div className="sectionHeader quranHeader">
-        <div>
-          <h2>হিফজুল কুরআন</h2>
-          <p>পৃষ্ঠা অনুযায়ী মুসহাফ · ইন্দো-পাক বা আরবি (উসমানী) লিপি</p>
-        </div>
-      </div>
+      <QuranHero
+        eyebrow="হিফজুল কুরআন"
+        title={pageChapters.length ? pageChapters.map((id) => chapterName(id)?.nameSimple ?? id).join(" · ") : "…"}
+        meta={
+          <>
+            {data && <span>পারা {banglaNumber(data.juz)}</span>}
+            <span>পৃষ্ঠা {banglaNumber(page)} / {banglaNumber(lastPage)}</span>
+            <span>{LAYOUTS.find((layout) => layout.id === mushaf)?.name}</span>
+            {loading && <span className="quranHeroNow">লোড হচ্ছে…</span>}
+          </>
+        }
+        progress={page / lastPage}
+        actions={
+          <div className="heroNav">
+            <button type="button" onClick={() => goTo(page - 1)} disabled={page <= 1} aria-label="আগের পৃষ্ঠা" title="আগের পৃষ্ঠা">‹</button>
+            <form onSubmit={(e) => { e.preventDefault(); goTo(Number(pageInput) || page); }}>
+              <input type="number" inputMode="numeric" min={1} max={lastPage} value={pageInput} onChange={(e) => setPageInput(e.target.value)} onBlur={() => goTo(Number(pageInput) || page)} aria-label="পৃষ্ঠা নম্বর" />
+            </form>
+            <button type="button" onClick={() => goTo(page + 1)} disabled={page >= lastPage} aria-label="পরের পৃষ্ঠা" title="পরের পৃষ্ঠা">›</button>
+          </div>
+        }
+      />
 
-      <div className="quranToggles hifzToggles">
-        <div className="mushafPager">
-          <button type="button" onClick={() => goTo(page - 1)} disabled={page <= 1}>‹ আগের</button>
-          <form onSubmit={(e) => { e.preventDefault(); goTo(Number(pageInput) || page); }}>
-            পৃষ্ঠা
-            <input type="number" min={1} max={lastPage} value={pageInput} onChange={(e) => setPageInput(e.target.value)} onBlur={() => goTo(Number(pageInput) || page)} />
-            / {banglaNumber(lastPage)}
-          </form>
-          <button type="button" onClick={() => goTo(page + 1)} disabled={page >= lastPage}>পরের ›</button>
-        </div>
+      <div className="quranQuickBar">
+        <QuickToggle on={settings.hifzHide} onChange={(on) => update({ hifzHide: on })}>মুখস্থ যাচাই</QuickToggle>
         {settings.hifzHide && (
           <>
-            <button type="button" className="hifzLink" onClick={() => setRevealed(new Set(data?.lines.flatMap((l) => l.words.map((w) => w.verseKey))))}>সব দেখান</button>
-            <button type="button" className="hifzLink" onClick={() => setRevealed(new Set())}>সব লুকান</button>
+            <button type="button" className="quranChip plain" onClick={() => setRevealed(new Set(data?.lines.flatMap((l) => l.words.map((w) => w.verseKey))))}>সব দেখান</button>
+            <button type="button" className="quranChip plain" onClick={() => setRevealed(new Set())}>সব লুকান</button>
           </>
         )}
+        <span className="quranQuickSpacer" />
+        <FontSizeControl value={fontSize} onChange={(size) => update({ hifzFontSize: size })} />
       </div>
 
       <QuranSettings>

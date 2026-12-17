@@ -874,3 +874,332 @@ button.prayerOption:disabled:not(.prayerOptionLocked) { cursor: progress; }
   .historyPrayer .prayerBadge { padding: 4px 2px; font-size: 10px; }
   .historyEdit { display: none; }
 }
+
+/* Prayer day header: the blue band every panel heading uses, white text */
+.prayerDayHead { background: linear-gradient(90deg, #234f8d, #1d4380); border-bottom: 0; color: white; }
+.prayerDayTitle h2 { background: none; color: white; }
+.prayerDayTitle p, .prayerDayTitle p strong { color: rgba(255,255,255,.85); }
+.prayerDayTitle p strong { color: white; }
+.prayerDayBar .prayer-empty { background: rgba(255,255,255,.22); }
+.prayerTag.today { background: rgba(255,255,255,.18); color: white; }
+.prayerTag.friday { background: #e2f6f1; color: #0f6b5a; }
+.prayerSaveState.saving { color: rgba(255,255,255,.75); }
+.prayerSaveState.saved { color: #9ef0c4; }
+.prayerSaveState.error { color: #ffc2c2; }
+.prayerDayHead .prayerDateNav input { border-color: transparent; background: white; }
+.prayerDayHead .prayerDateNav button { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: white; }
+.prayerDayHead .prayerDateNav button:hover:not(:disabled) { background: rgba(255,255,255,.25); border-color: white; }
+.prayerDayHead .prayerTodayButton, .prayerDayHead .prayerHistoryButton { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: white; }
+.prayerDayHead .prayerTodayButton:hover, .prayerDayHead .prayerHistoryButton:hover { background: rgba(255,255,255,.25); }
+
+/* ---- Quran pages refresh: header band, quick chips, segmented tabs ---- */
+.quranSubTabs { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid #dbe3ee; border-radius: 999px; background: white; box-shadow: 0 2px 8px rgba(23,61,115,.05); }
+.quranSubTabs { display: flex; width: fit-content; }
+.quranSubTab { border: 0; border-radius: 999px; padding: 7px 18px; }
+.quranSubTab.active { box-shadow: 0 2px 6px rgba(33,79,145,.3); }
+.panel.quranPanel { border-radius: 12px; overflow: hidden; border-color: #e1e7ef; box-shadow: 0 6px 24px rgba(23, 61, 115, .05); }
+
+.quranHero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 14px 16px; background: linear-gradient(90deg, #234f8d, #1d4380); color: white; }
+.quranHeroText { min-width: 0; flex: 1; }
+.quranHeroText small { display: block; color: rgba(255,255,255,.75); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.quranHero h2 { margin: 2px 0 0; padding: 0; background: none; color: white; font-size: 19px; line-height: 1.3; }
+.quranHeroSub { color: rgba(255,255,255,.8); font-weight: 600; }
+.quranHeroMeta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.quranHeroMeta span { padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.14); color: white; font-size: 12px; font-weight: 700; }
+.quranHeroMeta .quranHeroNow { background: #e2f6f1; color: #0f6b5a; }
+.quranHeroBar { max-width: 360px; height: 6px; margin-top: 10px; border-radius: 999px; background: rgba(255,255,255,.22); overflow: hidden; }
+.quranHeroBar span { display: block; height: 100%; border-radius: inherit; background: #7fe0b0; transition: width .3s; }
+.quranHeroActions { flex: none; }
+.heroNav { display: flex; align-items: stretch; gap: 4px; }
+.heroNav button { width: 36px; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; background: rgba(255,255,255,.12); color: white; font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; }
+.heroNav button:hover:not(:disabled) { background: rgba(255,255,255,.25); border-color: white; }
+.heroNav button:disabled { opacity: .35; cursor: default; }
+.heroNav select, .heroNav input { min-width: 0; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: white; color: #173d73; font-size: 14px; font-weight: 700; }
+.heroNav select { max-width: 220px; }
+.heroNav input { width: 72px; text-align: center; }
+.heroNav form { display: flex; }
+
+.quranQuickBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid #e6ebf2; background: #fafcfe; }
+.quranQuickSpacer { flex: 1; }
+.quranChip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid #d6dee9; border-radius: 999px; background: white; color: #526176; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .12s, border-color .12s; }
+.quranChip:hover { border-color: #8ea3bf; }
+.quranChipDot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #b6c2d2; }
+.quranChip.on { border-color: #6dbb85; background: #e6f4ea; color: #155a36; }
+.quranChip.on .quranChipDot { border-color: #25874c; background: #25874c; }
+.quranChip.plain { color: #214f91; }
+.quranQuickBar .hifzFontControls button { padding: 5px 11px; border-radius: 999px; }
+.quranQuickBar .hifzFontControls span { color: #69758a; font-size: 12px; font-weight: 700; }
+
+/* Ayah cards */
+.quranVerses { padding: 4px 0; }
+.quranVerse { transition: background .15s; }
+.quranVerse.revealed { background: #fbfdff; }
+.quranSurahTitle { padding-top: 20px; }
+
+@media (max-width: 640px) {
+  .quranSubTabs { width: 100%; }
+  .quranSubTab { flex: 1; text-align: center; }
+  .quranHero { flex-direction: column; align-items: stretch; gap: 12px; padding: 12px; }
+  .quranHero h2 { font-size: 17px; }
+  .quranHeroBar { max-width: none; }
+  .heroNav select { flex: 1; max-width: none; }
+  .heroNav form { flex: 1; }
+  .heroNav input { width: 100%; }
+  .quranQuickBar { padding: 8px 10px; }
+}
+
+/* ---- Zikr page ---- */
+.zikrPanel { margin-bottom: 14px; }
+.zikrLoading p { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; padding: 40px 16px; color: #69758a; }
+.zikrSaveError { max-width: 1180px; margin: 0 auto 10px; }
+.zikrHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: linear-gradient(90deg, #234f8d, #1d4380); color: white; }
+.zikrHead h2 { margin: 0; padding: 0 !important; background: none; color: white; font-size: 16px; }
+.zikrHead p { margin: 2px 0 0; color: rgba(255,255,255,.8); font-size: 12.5px; }
+.zikrManageButton { flex: none; padding: 7px 12px; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; background: rgba(255,255,255,.12); color: white; font-weight: 700; cursor: pointer; }
+.zikrManageButton:hover { background: rgba(255,255,255,.25); }
+.zikrHead .prayerDateNav button { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: white; }
+.zikrHead .prayerDateNav button:disabled { opacity: .35; }
+.zikrHead .prayerDateNav input { border: 0; border-radius: 6px; padding: 7px 9px; color: #173d73; }
+
+.zikrChips { display: flex; gap: 6px; padding: 12px 14px; overflow-x: auto; border-bottom: 1px solid #e6ebf2; }
+.zikrChip { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid #d6dee9; border-radius: 999px; background: white; color: #34435a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.zikrChip span { padding: 1px 7px; border-radius: 999px; background: #eef1f5; color: #627086; font-size: 11.5px; }
+.zikrChip.active { border-color: #25874c; background: #25874c; color: white; }
+.zikrChip.active span { background: rgba(255,255,255,.22); color: white; }
+.zikrEmpty { margin: 0; padding: 6px 2px; color: #8490a2; font-size: 13px; list-style: none; }
+
+.zikrCounter { display: grid; justify-items: center; gap: 12px; padding: 18px 16px 20px; }
+.zikrArabic { margin: 0; color: #173d73; font-size: 30px; line-height: 1.9; text-align: center; }
+.zikrTap { position: relative; width: min(240px, 70vw); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #ffffff, #eef6f1); box-shadow: 0 10px 30px rgba(23,61,115,.12), inset 0 0 0 1px #e1e7ef; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; transition: transform .06s; }
+.zikrTap:active { transform: scale(.97); }
+.zikrTap svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.zikrRingTrack { fill: none; stroke: #e3e8ef; stroke-width: 10; }
+.zikrRingFill { fill: none; stroke: #25874c; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .2s; }
+.zikrTap.full .zikrRingFill { stroke: #c27a0a; }
+.zikrTapText { position: relative; display: grid; justify-items: center; }
+.zikrTapText strong { color: #172033; font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+.zikrTapText small { margin-top: 6px; color: #8490a2; font-size: 13px; font-weight: 700; }
+.zikrPop { animation: zikrPop .45s ease; }
+@keyframes zikrPop { 40% { transform: scale(1.25); color: #c27a0a; } }
+@media (prefers-reduced-motion: reduce) { .zikrPop { animation: none; } .zikrRingFill { transition: none; } }
+.zikrCounterMeta { display: flex; gap: 16px; color: #69758a; font-size: 13px; }
+.zikrCounterMeta strong { color: #172033; }
+.zikrCounterActions { display: flex; gap: 8px; }
+
+.zikrViews { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.14); }
+.zikrViews button { padding: 5px 12px; border: 0; border-radius: 999px; background: none; color: white; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.zikrViews button.active { background: white; color: #173d73; }
+
+.zikrBars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: 6px; height: 170px; padding: 16px 16px 10px; border-bottom: 1px solid #e6ebf2; }
+.zikrBars.month { gap: 3px; }
+.zikrBar { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 4px; height: 100%; min-width: 0; }
+.zikrBar > span { align-self: end; width: 100%; max-width: 38px; min-height: 2px; border-radius: 6px 6px 2px 2px; background: #9cc9ad; }
+.zikrBar.isToday > span { background: #25874c; }
+.zikrBar small { color: #8490a2; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.zikrBar .zikrBarValue { color: #34435a; font-size: 10.5px; }
+.zikrBars.month .zikrBarValue { display: none; }
+.zikrTotals { margin: 0; padding: 8px 16px 14px; list-style: none; display: grid; gap: 8px; }
+.zikrTotals li:not(.zikrEmpty) { display: grid; grid-template-columns: minmax(120px, 220px) 1fr 60px 70px; align-items: center; gap: 10px; font-size: 13px; }
+.zikrTotalName { overflow: hidden; color: #26354d; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.zikrTotalName em { color: #8490a2; font-weight: 500; }
+.zikrTotalBar { height: 8px; border-radius: 999px; background: #eef1f5; overflow: hidden; }
+.zikrTotalBar span { display: block; height: 100%; border-radius: inherit; background: #25874c; }
+.zikrTotals strong { text-align: right; color: #172033; font-variant-numeric: tabular-nums; }
+.zikrTotals small { color: #8490a2; font-size: 11.5px; }
+
+.adhkarWeek { padding-bottom: 0; }
+.prayerWeekDots .adhkarDone { background: #f0a43a; }
+.prayerWeekDots .adhkarDone.evening { background: #5b4bd6; }
+.prayerWeekDots .adhkarPart { background: #c9d2de; box-shadow: inset 0 0 0 2px #8ea3bf; }
+.adhkarGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; }
+.adhkarCard { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid #e1e7ef; border-radius: 12px; background: white; }
+.adhkarCard.morning { --accent: #c27a0a; --tint: #fdf3e2; }
+.adhkarCard.evening { --accent: #5b4bd6; --tint: #ecebfd; }
+.adhkarCard.done { border-color: var(--accent); background: linear-gradient(180deg, var(--tint), white 60%); }
+.adhkarCardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.adhkarCardHead strong { display: block; color: #172033; }
+.adhkarCardHead small { color: #8490a2; font-size: 12px; }
+.adhkarCount { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--tint); color: var(--accent); font-size: 12px; font-weight: 800; }
+.adhkarProgress { height: 6px; border-radius: 999px; background: #eef1f5; overflow: hidden; }
+.adhkarProgress span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .2s; }
+.adhkarCard ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.adhkarItem { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid #eef1f5; border-radius: 8px; background: white; color: #34435a; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.adhkarItem:hover { border-color: #c5d1e0; }
+.adhkarTick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid #c5d1e0; border-radius: 6px; color: white; font-size: 12px; font-weight: 900; }
+.adhkarItem.checked { background: var(--tint); border-color: transparent; color: #172033; }
+.adhkarItem.checked .adhkarTick { border-color: var(--accent); background: var(--accent); }
+.adhkarName { flex: 1; min-width: 0; }
+.adhkarTimes { flex: none; color: #8490a2; font-size: 12px; font-weight: 700; }
+.adhkarAll { justify-self: start; }
+.zikrTargetRow { display: flex; gap: 6px; align-items: center; }
+.zikrTargetRow input { flex: 1; min-width: 0; }
+.zikrManage .existingPeople small { color: #8490a2; }
+
+@media (max-width: 700px) {
+  .zikrHead { flex-direction: column; align-items: stretch; }
+  .zikrViews { justify-content: space-between; }
+  .zikrViews button { flex: 1; }
+  .adhkarGrid { grid-template-columns: 1fr; padding: 10px; }
+  .zikrTotals li:not(.zikrEmpty) { grid-template-columns: minmax(0, 1fr) 54px; gap: 4px 10px; }
+  .zikrTotalBar { grid-column: 1 / -1; grid-row: 2; }
+  .zikrTotals small { display: none; }
+  .zikrBars { height: 150px; padding: 12px 10px 8px; }
+  .zikrBars.month small:not(.zikrBarValue) { font-size: 9px; }
+}
+
+/* Adhkar: read the duas */
+.adhkarRow { display: flex; gap: 4px; }
+.adhkarRow .adhkarItem { flex: 1; min-width: 0; }
+.adhkarRead { flex: none; display: grid; place-items: center; width: 38px; border: 1px solid #eef1f5; border-radius: 8px; background: white; color: var(--accent); cursor: pointer; }
+.adhkarRead:hover { border-color: var(--accent); background: var(--tint); }
+.adhkarRead svg { width: 17px; height: 17px; }
+.adhkarActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.adhkarReadAll { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--accent); color: white; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.adhkarReadAll svg { width: 16px; height: 16px; }
+.adhkarReadAll:hover { filter: brightness(.95); }
+
+.adhkarReader.morning { --accent: #c27a0a; --tint: #fdf3e2; }
+.adhkarReader.evening { --accent: #5b4bd6; --tint: #ecebfd; }
+.adhkarReader { width: min(640px, 100%); }
+.adhkarReaderHead { background: linear-gradient(90deg, #234f8d, #1d4380); }
+.adhkarReader.morning .adhkarReaderHead { background: linear-gradient(90deg, #a86607, #c27a0a); }
+.adhkarReader.evening .adhkarReaderHead { background: linear-gradient(90deg, #4a3cc0, #5b4bd6); }
+.adhkarReaderBar { height: 4px; background: var(--tint); }
+.adhkarReaderBar span { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+.adhkarReaderTools { display: flex; gap: 6px; padding: 8px 14px; border-bottom: 1px solid #e6ebf2; }
+.adhkarReaderBody { display: grid; gap: 12px; align-content: start; background: #f7f9fc; }
+.adhkarEntry { padding: 14px; border: 1px solid #e1e7ef; border-radius: 12px; background: white; scroll-margin-top: 8px; transition: opacity .2s, border-color .2s; }
+.adhkarEntry.focused { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+.adhkarEntry.done { opacity: .62; }
+.adhkarEntryHead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.adhkarEntryNo { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--tint); color: var(--accent); font-size: 12px; font-weight: 800; }
+.adhkarEntryOnly { padding: 2px 8px; border-radius: 999px; background: var(--tint); color: var(--accent); font-size: 11px; font-weight: 800; }
+.adhkarEntryTimes { margin-left: auto; color: #69758a; font-size: 12px; font-weight: 800; }
+.adhkarArabic { margin: 6px 0 10px; color: #172033; font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Geeza Pro", serif; font-size: 24px; line-height: 2; text-align: right; white-space: pre-line; }
+.adhkarTranslit { margin: 0 0 8px; color: #69758a; font-size: 14px; font-style: italic; line-height: 1.6; }
+.adhkarMeaning { margin: 0 0 8px; color: #2f3b4d; font-size: 15px; line-height: 1.7; }
+.adhkarMore { margin: 4px 0 8px; font-size: 13.5px; color: #526176; }
+.adhkarMore summary { color: var(--accent); font-weight: 700; cursor: pointer; }
+.adhkarMore p { margin: 6px 0 0; line-height: 1.6; }
+.adhkarSource { color: #8490a2; font-size: 12.5px; }
+.adhkarEntryFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.adhkarEntryFoot audio { height: 34px; max-width: 100%; flex: 1 1 200px; }
+.adhkarCountButton { margin-left: auto; min-width: 130px; padding: 9px 16px; border: 0; border-radius: 999px; background: var(--accent); color: white; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; transition: transform .06s; }
+.adhkarCountButton:active { transform: scale(.96); }
+.adhkarCountButton strong { font-size: 16px; }
+.adhkarCountButton.done { background: #e6f4ea; color: #155a36; }
+.adhkarCredit { margin: 4px 0 0; color: #8490a2; font-size: 12px; text-align: center; }
+.adhkarCredit a { color: var(--accent); }
+.adhkarReaderFoot button { color: var(--accent); }
+.adhkarReaderFoot small { text-align: left; }
+@media (max-width: 600px) {
+  .adhkarReaderFoot small { display: block; }
+  .adhkarArabic { font-size: 22px; }
+  .adhkarCountButton { flex: 1; }
+}
+.adhkarReaderTools { flex-wrap: wrap; align-items: center; }
+.adhkarLang { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #eef1f5; margin-right: 4px; }
+.adhkarLang button { padding: 5px 12px; border: 0; border-radius: 999px; background: none; color: #526176; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.adhkarLang button.active { background: white; color: var(--accent); box-shadow: 0 1px 3px rgba(23,61,115,.15); }
+.adhkarDraftNote { margin: 0; padding: 8px 14px; border-bottom: 1px solid #f0e0b0; background: #fff8e6; color: #8a6100; font-size: 12.5px; line-height: 1.5; }
+.adhkarTranslit[lang="bn"] { font-style: normal; color: #526176; font-size: 15px; }
+.adhkarMeaning[lang="bn"] { font-size: 15.5px; }
+
+/* ---- Zikr page: greeting band, tabs, reminder, focus mode ---- */
+.zikrHero { max-width: 1180px; margin: 0 auto 12px; padding: 16px 16px 0; border-radius: 14px; background: linear-gradient(135deg, #1d4380, #234f8d 55%, #1b6b5a); color: white; box-shadow: 0 8px 26px rgba(23,61,115,.18); overflow: hidden; }
+.zikrHeroTop { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.zikrHeroTop small { color: rgba(255,255,255,.8); font-size: 12.5px; font-weight: 700; }
+.zikrHero h2 { margin: 2px 0 0; padding: 0; background: none; color: white; font-size: 22px; }
+.zikrHeroStats { display: flex; gap: 6px; flex-wrap: wrap; }
+.zikrHeroStats span { display: grid; justify-items: center; min-width: 70px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.12); color: rgba(255,255,255,.85); font-size: 11px; font-weight: 700; }
+.zikrHeroStats strong { color: white; font-size: 18px; line-height: 1.2; }
+.zikrHeroStats span.ok { background: rgba(127,224,176,.22); }
+.zikrHeroStats span.ok strong { color: #9ef0c4; }
+.zikrTabs { display: flex; gap: 4px; margin-top: 14px; }
+.zikrTabs button { position: relative; flex: 1; max-width: 180px; padding: 10px 12px; border: 0; border-radius: 10px 10px 0 0; background: rgba(255,255,255,.1); color: rgba(255,255,255,.85); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.zikrTabs button:hover { background: rgba(255,255,255,.18); }
+.zikrTabs button.active { background: #eef1f5; color: #173d73; }
+.zikrTabDot { position: absolute; top: 8px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: #ffb84d; box-shadow: 0 0 0 2px rgba(255,184,77,.35); }
+
+.zikrNudge { max-width: 1180px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--accent); background: var(--tint); }
+.zikrNudge.morning { --accent: #c27a0a; --tint: #fdf3e2; }
+.zikrNudge.evening { --accent: #5b4bd6; --tint: #ecebfd; }
+.zikrNudge strong { display: block; color: #172033; }
+.zikrNudge small { color: #69758a; font-size: 12.5px; }
+.zikrNudge button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border: 0; border-radius: 9px; background: var(--accent); color: white; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.zikrNudge button svg { width: 16px; height: 16px; }
+
+.zikrCounterActions { flex-wrap: wrap; justify-content: center; }
+.zikrFocusButton { padding: 8px 14px; border: 0; border-radius: 8px; background: #173d73; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.zikrOptions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.zikrChips { scroll-snap-type: x proximity; }
+.zikrChip { scroll-snap-align: start; }
+
+.zikrFocus { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; background: radial-gradient(circle at 50% 35%, #1f5a4a, #0f2a3d 70%); color: white; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; animation: zikrFocusIn .25s ease; }
+@keyframes zikrFocusIn { from { opacity: 0; } }
+.zikrFocusTop { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; padding-top: max(14px, env(safe-area-inset-top)); color: rgba(255,255,255,.85); font-weight: 700; cursor: default; }
+.zikrFocusTop button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: white; font-size: 16px; cursor: pointer; }
+.zikrFocusArabic { margin: 0; font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif; font-size: clamp(30px, 8vw, 48px); line-height: 1.8; text-align: center; }
+.zikrFocusRing { position: relative; display: grid; place-items: center; width: min(300px, 74vw); aspect-ratio: 1; }
+.zikrFocusRing svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.zikrFocusRing .zikrRingTrack { stroke: rgba(255,255,255,.14); }
+.zikrFocusRing .zikrRingFill { stroke: #7fe0b0; }
+.zikrFocusRing.full .zikrRingFill { stroke: #ffc46b; }
+.zikrFocusRing > span { position: relative; display: grid; justify-items: center; }
+.zikrFocusRing strong { font-size: clamp(64px, 18vw, 96px); line-height: 1; font-variant-numeric: tabular-nums; }
+.zikrFocusRing small { margin-top: 8px; color: rgba(255,255,255,.7); font-size: 14px; font-weight: 700; }
+.zikrFocusHint { margin: 0; color: rgba(255,255,255,.6); font-size: 13px; }
+.zikrFocusBottom { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); cursor: default; }
+.zikrFocusBottom button { padding: 10px 18px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; background: rgba(255,255,255,.08); color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.zikrFocusBottom button:disabled { opacity: .4; }
+body:has(.zikrFocus) .quranSettingsFab, body:has(.zikrFocus) .settingsFab { display: none; }
+
+@media (max-width: 700px) {
+  .zikrHero { margin-left: 0; margin-right: 0; padding: 14px 12px 0; border-radius: 12px; }
+  .zikrHeroStats { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .zikrHeroStats span { min-width: 0; padding: 6px 4px; }
+  .zikrTabs button { max-width: none; padding: 9px 6px; font-size: 13.5px; }
+  .zikrNudge { flex-direction: column; align-items: stretch; }
+  .zikrNudge button { justify-content: center; }
+}
+
+/* Adhkar cards as an accordion: the next one open, the other a one-line menu */
+.adhkarGrid { grid-template-columns: 1fr; gap: 8px; }
+.adhkarCard { gap: 0; padding: 0; overflow: hidden; }
+.adhkarCard.open { border-color: var(--accent); box-shadow: 0 4px 16px rgba(23,61,115,.06); }
+.adhkarCardHead { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 20px; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.adhkarCardHead:hover { background: #fafcfe; }
+.adhkarCardIcon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--tint); color: var(--accent); font-size: 20px; }
+.adhkarCardTitle { display: grid; gap: 2px; min-width: 0; }
+.adhkarCardTitle strong { display: flex; align-items: center; gap: 4px; color: #172033; }
+.adhkarCardTitle small { color: #8490a2; font-size: 12px; }
+.adhkarCardTitle .adhkarProgress { display: block; margin-top: 6px; max-width: 280px; }
+.adhkarChevron { color: #8490a2; font-size: 22px; line-height: 1; transition: transform .2s; }
+.adhkarCard.open .adhkarChevron { transform: rotate(90deg); color: var(--accent); }
+.adhkarCardBody { display: grid; gap: 10px; padding: 0 14px 14px; animation: adhkarOpen .2s ease; }
+@keyframes adhkarOpen { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .adhkarCardBody { animation: none; } .adhkarChevron { transition: none; } }
+.adhkarCard.done .adhkarCardHead { background: linear-gradient(90deg, var(--tint), transparent 70%); }
+@media (max-width: 700px) {
+  .adhkarCardHead { grid-template-columns: 36px minmax(0, 1fr) auto 16px; gap: 10px; padding: 10px 12px; }
+  .adhkarCardIcon { width: 36px; height: 36px; font-size: 18px; }
+  .adhkarCardBody { padding: 0 10px 12px; }
+}
+
+/* Choose categories */
+.labelRow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.labelLink { padding: 0; border: 0; background: none; color: #214f91; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.labelLink:hover { text-decoration: underline; }
+.categoryChooser { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; }
+.categoryChooser .formHead p { margin: 2px 0 0; color: #69758a; font-size: 12.5px; }
+.categoryGroup { margin: 0; padding: 0; border: 0; }
+.categoryGroup legend { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 8px; padding: 0; color: #172033; font-weight: 800; }
+.categoryGroup legend span { color: #8490a2; font-size: 12px; font-weight: 700; }
+.categoryGroup legend button { margin-left: auto; padding: 0; border: 0; background: none; color: #214f91; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.categoryGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.categoryPick { --accent: #25874c; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e1e7ef; border-radius: 8px; background: white; color: #526176; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.categoryPick:hover { border-color: #b8c6d8; }
+.categoryPick.on { border-color: #bfe6d1; background: #f1faf4; color: #172033; }
+.categoryPick.on .adhkarTick { border-color: var(--accent); background: var(--accent); }
+.categoryNote { margin: 0; color: #8490a2; font-size: 12px; line-height: 1.5; }
+@media (max-width: 480px) { .categoryGrid { grid-template-columns: 1fr; } }

@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { BENGALI_TAFSIRS } from "../../lib/quran-tafsirs";
 import TafsirPanel from "../TafsirPanel";
 import { useQuran } from "../QuranProvider";
-import { arabicNumber, banglaNumber, BoldToggle, FontSizeControl, QuranCredit, QuranSettings, ScriptPicker, scriptClass, SurahPicker, SurahTitle, textFor, useSwipe, VersesFooter } from "../QuranParts";
+import { arabicNumber, banglaNumber, BoldToggle, FontSizeControl, HeroSurahNav, QuickToggle, QuranCredit, QuranHero, QuranSettings, ScriptPicker, scriptClass, SurahPicker, SurahTitle, textFor, useSwipe, VersesFooter } from "../QuranParts";
 
 export default function WordByWordPage() {
-  const { translations, settings, update, verses } = useQuran();
+  const { chapter, translations, settings, update, verses } = useQuran();
   const [tafsirKey, setTafsirKey] = useState<string | null>(null);
   // Touch screens have no hover: tapping an ayah reveals its tafsir bar.
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
@@ -44,6 +44,12 @@ export default function WordByWordPage() {
       if (frame) cancelAnimationFrame(frame);
     };
   }, [verses]);
+  // A new surah starts at its first ayah.
+  useEffect(() => setRevealedKey(null), [settings.surah]);
+
+  // The ayah being read (the one at the reading line), for the header's progress.
+  const readingAyah = Number(revealedKey?.split(":")[1] ?? (verses.length ? 1 : 0));
+
   // Swipe sideways to change surah.
   const versesRef = useRef<HTMLDivElement>(null);
   useSwipe(
@@ -54,11 +60,27 @@ export default function WordByWordPage() {
 
   return (
     <section className="panel quranPanel">
-      <div className="sectionHeader quranHeader">
-        <div>
-          <h2>শব্দে শব্দে কুরআন</h2>
-          <p>শব্দে শব্দে বাংলা অর্থ · ইন্দো-পাক বা আরবি (উসমানী) লিপি</p>
-        </div>
+      <QuranHero
+        eyebrow="শব্দে শব্দে কুরআন"
+        title={chapter ? <>{chapter.nameSimple} <span className="quranHeroSub">· {chapter.nameBangla}</span></> : "…"}
+        meta={chapter && (
+          <>
+            <span>সূরা {banglaNumber(chapter.id)}</span>
+            {chapter.revelationPlace && <span>{chapter.revelationPlace === "makkah" ? "মাক্কী" : "মাদানী"}</span>}
+            <span>{banglaNumber(chapter.versesCount)} আয়াত</span>
+            {readingAyah > 0 && <span className="quranHeroNow">আয়াত {banglaNumber(readingAyah)} পড়ছেন</span>}
+          </>
+        )}
+        progress={chapter ? readingAyah / chapter.versesCount : undefined}
+        actions={<HeroSurahNav />}
+      />
+
+      <div className="quranQuickBar">
+        <QuickToggle on={settings.showWords} onChange={(on) => update({ showWords: on })}>শব্দার্থ</QuickToggle>
+        <QuickToggle on={settings.showTransliteration} onChange={(on) => update({ showTransliteration: on })}>উচ্চারণ</QuickToggle>
+        <QuickToggle on={settings.showTranslation} onChange={(on) => update({ showTranslation: on })}>অনুবাদ</QuickToggle>
+        <span className="quranQuickSpacer" />
+        <FontSizeControl value={settings.wordFontSize} onChange={(size) => update({ wordFontSize: size })} />
       </div>
 
       <QuranSettings>

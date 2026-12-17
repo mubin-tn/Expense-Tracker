@@ -91,6 +91,10 @@ model User {
   loanPeople    LoanPerson[]
   prayerRecords PrayerRecord[]
   budgets       Budget[]
+  dhikrs        Dhikr[]
+  dhikrCounts   DhikrCount[]
+  adhkarDays    AdhkarDay[]
+  categoryPreference CategoryPreference?
 
   @@unique([email])
   @@map("user")
@@ -250,4 +254,55 @@ model Budget {
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, category])
+}
+
+/// A zikr on the user's counter (SubhanAllah, Astaghfirullah, …). Removing one
+/// archives it, so its counts stay in the dashboard.
+model Dhikr {
+  id        Int          @id @default(autoincrement())
+  name      String
+  arabic    String       @default("")
+  /// Taps per round (33, 100, …)
+  target    Int          @default(33)
+  sortOrder Int          @default(0)
+  archived  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  counts    DhikrCount[]
+
+  @@index([userId])
+}
+
+/// Taps of one zikr on one day.
+model DhikrCount {
+  id      Int      @id @default(autoincrement())
+  date    DateTime
+  count   Int      @default(0)
+  dhikrId Int
+  dhikr   Dhikr    @relation(fields: [dhikrId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dhikrId, date])
+}
+
+/// Morning / evening adhkar ticked on a day (item keys from app/lib/zikr.ts).
+model AdhkarDay {
+  id      Int      @id @default(autoincrement())
+  date    DateTime
+  morning String[] @default([])
+  evening String[] @default([])
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+/// Categories a user has hidden from their pick lists (the rest are shown).
+model CategoryPreference {
+  id     Int      @id @default(autoincrement())
+  hidden String[] @default([])
+  userId String   @unique
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
