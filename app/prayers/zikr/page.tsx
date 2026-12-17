@@ -499,6 +499,11 @@ export default function ZikrPage() {
           dhikr={active}
           count={todayCount}
           flash={roundFlash}
+          prev={activeDhikrs[activeDhikrs.findIndex((item) => item.id === active.id) - 1] ?? null}
+          next={activeDhikrs[activeDhikrs.findIndex((item) => item.id === active.id) + 1] ?? null}
+          autoNext={prefs.autoNext}
+          onAutoNext={() => setPrefs({ autoNext: !prefs.autoNext })}
+          onChoose={choose}
           onTap={() => tap(1)}
           onUndo={() => tap(-1)}
           onClose={() => setFocus(false)}
@@ -620,10 +625,16 @@ function ManageZikr({ dhikrs, onAdded, onRemoved, onClose }: {
  * A calm full-screen counter: tap anywhere to count. The screen is kept awake
  * while it is open (where the browser allows it).
  */
-function FocusMode({ dhikr, count, flash, onTap, onUndo, onClose }: {
+function FocusMode({ dhikr, count, flash, prev, next, autoNext, onAutoNext, onChoose, onTap, onUndo, onClose }: {
   dhikr: Dhikr;
   count: number;
   flash: number;
+  /** The zikr before and after this one on the counter (null at the ends). */
+  prev: Dhikr | null;
+  next: Dhikr | null;
+  autoNext: boolean;
+  onAutoNext: () => void;
+  onChoose: (id: number) => void;
   onTap: () => void;
   onUndo: () => void;
   onClose: () => void;
@@ -652,13 +663,35 @@ function FocusMode({ dhikr, count, flash, onTap, onUndo, onClose }: {
   const share = full ? 1 : inRound / dhikr.target;
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
+  // "Round complete" banner for a moment after each round (and who comes next).
+  const [banner, setBanner] = useState<string | null>(null);
+  const firstFlash = useRef(flash);
+  useEffect(() => {
+    if (flash === firstFlash.current) return;
+    setBanner(autoNext && next ? `Next: ${next.name}` : "");
+    const timer = setTimeout(() => setBanner(null), 1600);
+    return () => clearTimeout(timer);
+    // Only when a round completes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flash]);
+
   return (
     <div className="zikrFocus" onPointerDown={(event) => { if (event.button === 0) onTap(); }} role="button" aria-label={`Count ${dhikr.name}`} tabIndex={-1}>
       <CloseOnBack onClose={onClose} />
       <div className="zikrFocusTop" onPointerDown={stop}>
-        <span>{dhikr.name}</span>
-        <button type="button" onClick={onClose} aria-label="Close focus mode">✕</button>
+        <div className="zikrFocusSwitch">
+          <button type="button" onClick={() => prev && onChoose(prev.id)} disabled={!prev} aria-label={prev ? `Previous: ${prev.name}` : "No previous zikr"}>‹</button>
+          <span>{dhikr.name}</span>
+          <button type="button" onClick={() => next && onChoose(next.id)} disabled={!next} aria-label={next ? `Next: ${next.name}` : "No next zikr"}>›</button>
+        </div>
+        <button type="button" className="zikrFocusClose" onClick={onClose} aria-label="Close focus mode">✕</button>
       </div>
+      {banner !== null && (
+        <div className="zikrFocusBanner" role="status">
+          <strong>Round complete ✓</strong>
+          {banner && <span>{banner}</span>}
+        </div>
+      )}
       {dhikr.arabic && <p className="zikrFocusArabic" dir="rtl" lang="ar">{dhikr.arabic}</p>}
       <div className={`zikrFocusRing${full ? " full" : ""}`}>
         <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -673,6 +706,9 @@ function FocusMode({ dhikr, count, flash, onTap, onUndo, onClose }: {
       <p className="zikrFocusHint">Tap anywhere · {number(count)} today</p>
       <div className="zikrFocusBottom" onPointerDown={stop}>
         <button type="button" onClick={onUndo} disabled={!count}>Undo −1</button>
+        <button type="button" className={autoNext ? "on" : ""} aria-pressed={autoNext} onClick={onAutoNext} title="After a round, move to the next zikr">
+          Auto-next {autoNext ? "on" : "off"}
+        </button>
       </div>
     </div>
   );
