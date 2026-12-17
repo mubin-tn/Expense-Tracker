@@ -728,3 +728,149 @@ button[aria-busy="true"] { cursor: progress; opacity: .85; }
   .loanQuickAction { flex: 1; }
   .loanQuickAction + .loanQuickAction { margin-left: 0; }
 }
+
+/* Amount calculator: + − × ÷ keys and the live result */
+.calcBar { display: flex; align-items: center; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.calcKey { width: 30px; height: 26px; padding: 0; border: 1px solid #ccd5e1; border-radius: 6px; background: #f5f8fc; color: #214f91; font-size: 15px; font-weight: 700; line-height: 1; cursor: pointer; }
+.calcKey:hover { border-color: #214f91; background: #edf4fc; }
+.calcResult { margin-left: 4px; color: #13804f; font-size: 13px; font-weight: 700; }
+.calcResult.invalid { color: #c62828; font-weight: 600; }
+
+/* Friday Dhuhr in prayer history */
+.jummahTag { display: block; margin-top: 3px; color: #13804f; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.kahfBadge { display: inline-block; margin: 0 4px 4px 0; }
+
+/* ---- Prayers page refresh ---- */
+.prayerDayHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 16px 12px; border-bottom: 1px solid #e6ebf2; }
+.prayerDayTitle { min-width: 0; flex: 1; }
+.prayerDayTitle h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0 !important; color: #172033; font-size: 18px; }
+.prayerDayTitle p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 8px; color: #69758a; font-size: 13px; }
+.prayerDayTitle p strong { color: #173d73; }
+.prayerDayBar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-width: 320px; }
+.prayerDayBar span { height: 6px; border-radius: 999px; }
+.prayerTag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .02em; vertical-align: middle; }
+.prayerTag.today { background: #e7efff; color: #2563eb; }
+.prayerTag.friday { background: #e2f6f1; color: #0f8a74; }
+.prayerTag.next { margin-left: 6px; background: #214f91; color: white; }
+.prayerSaveState { margin-left: 8px; font-size: 12px; font-weight: 700; transition: opacity .3s; }
+.prayerSaveState:empty { opacity: 0; }
+.prayerSaveState.saving { color: #69758a; }
+.prayerSaveState.saved { color: #13804f; }
+.prayerSaveState.error { color: #c62828; }
+.prayerHeaderActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.prayerDateNav input { border: 1px solid #ccd5e1; border-radius: 6px; padding: 7px 9px; color: #173d73; }
+.prayerDateNav button:disabled { opacity: .35; cursor: not-allowed; }
+.prayerTodayButton { padding: 7px 12px; }
+
+/* Seven-day strip: a dot per prayer */
+.prayerWeek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 12px 12px 0; }
+.prayerWeekDay { display: grid; justify-items: center; gap: 3px; padding: 8px 4px; border: 1px solid #e1e7ef; border-radius: 10px; background: white; color: #526176; cursor: pointer; transition: border-color .15s, background .15s; }
+.prayerWeekDay:hover { border-color: #9fb4d0; }
+.prayerWeekDay small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.prayerWeekDay strong { color: #172033; font-size: 16px; }
+.prayerWeekDay.isFriday small { color: #0f8a74; }
+.prayerWeekDay.isToday strong { color: #2563eb; }
+.prayerWeekDay.selected { border-color: #214f91; background: #eef4fc; box-shadow: 0 0 0 2px rgba(33,79,145,.15); }
+.prayerWeekDots { display: flex; gap: 3px; }
+.prayerWeekDots i { width: 7px; height: 7px; border-radius: 50%; }
+
+/* Status colours for dots and the day bar */
+.prayerWeekDots .prayer-empty, .prayerDayBar .prayer-empty { background: #e3e8ef; }
+.prayerWeekDots .prayer-mosque, .prayerDayBar .prayer-mosque { background: #25874c; }
+.prayerWeekDots .prayer-jamat, .prayerDayBar .prayer-jamat { background: #6dbb85; }
+.prayerWeekDots .prayer-alone, .prayerDayBar .prayer-alone { background: #e0bd2f; }
+.prayerWeekDots .prayer-kaja, .prayerDayBar .prayer-kaja { background: #a58be6; }
+.prayerWeekDots .prayer-no, .prayerDayBar .prayer-no { background: #e06363; }
+.prayerWeekDots .prayer-na, .prayerDayBar .prayer-na { background: #b7c1ce; }
+
+/* Rows and pill choices (buttons now, tap again to clear) */
+.prayerEntryRow { transition: border-color .15s, background .15s; }
+.prayerEntryRow.isLogged { background: #fbfdfc; }
+.prayerEntryRow.isNext { border-color: #214f91; box-shadow: 0 0 0 2px rgba(33,79,145,.1); }
+.prayerName strong { display: flex; align-items: center; }
+button.prayerOption { font-family: inherit; transition: background .12s, border-color .12s, transform .06s; }
+button.prayerOption:hover:not(:disabled) { border-color: #8ea3bf; }
+button.prayerOption:active:not(:disabled) { transform: scale(.97); }
+button.prayerOption:disabled:not(.prayerOptionLocked) { cursor: progress; }
+.prayerOption.checked { outline: 3px solid rgba(33,79,145,.18); }
+.prayerOption.checked.prayer-mosque { background: #25874c; color: #fff; border-color: #1b6b3b; }
+.prayerOption.checked.prayer-jamat, .prayerOption.checked.prayer-na, .prayerOption.checked.recite-done { background: #a8d7b5; color: #155a36; border-color: #6dbb85; }
+.prayerOption.checked.prayer-alone { background: #ffe483; color: #695300; border-color: #d7b940; }
+.prayerOption.checked.prayer-kaja { background: #ddd0f7; color: #5a3a9a; border-color: #b9a3ea; }
+.prayerOption.checked.prayer-no { background: #efaaaa; color: #971d1d; border-color: #d96e6e; }
+.kahfRow .prayerOptions { grid-template-columns: repeat(2, minmax(90px, 140px)); }
+.prayerLegend { margin: 0; padding: 0 16px 14px; color: #8490a2; font-size: 12px; }
+
+@media (max-width: 700px) {
+  .prayerDayHead { flex-direction: column; align-items: stretch; }
+  .prayerHeaderActions { justify-content: stretch; }
+  .prayerDateNav { flex: 1; }
+  .prayerDayBar { max-width: none; }
+}
+@media (max-width: 480px) {
+  .prayerWeek { gap: 4px; padding: 10px 8px 0; }
+  .prayerWeekDay { padding: 6px 2px; }
+  .prayerWeekDots { gap: 2px; }
+  .prayerWeekDots i { width: 5px; height: 5px; }
+  .prayerOptions { grid-template-columns: repeat(3, 1fr); }
+  .kahfRow .prayerOptions { grid-template-columns: repeat(2, 1fr); }
+  .prayerHistoryButton { flex: 1; }
+}
+
+/* ---- Prayer history popup ---- */
+.prayerHistoryModal { display: flex; flex-direction: column; width: min(900px, 100%); }
+.prayerHistoryModal .formHead p { margin: 2px 0 0; color: #69758a; font-size: 12.5px; }
+.historySummary { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #e6ebf2; background: #fafcfe; }
+.historyRate { flex: none; display: grid; justify-items: center; min-width: 76px; padding: 8px 10px; border-radius: 12px; background: #e2f6f1; color: #0f8a74; }
+.historyRate strong { font-size: 20px; line-height: 1.1; }
+.historyRate span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.historyCounts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; color: #526176; font-size: 13px; }
+.historyCounts li { display: inline-flex; align-items: center; gap: 6px; }
+.historyCounts strong { color: #172033; }
+.historyCounts i { width: 9px; height: 9px; border-radius: 50%; }
+.historyCounts .prayer-mosque { background: #25874c; }
+.historyCounts .prayer-jamat { background: #6dbb85; }
+.historyCounts .prayer-alone { background: #e0bd2f; }
+.historyCounts .prayer-kaja { background: #a58be6; }
+.historyCounts .prayer-no { background: #e06363; }
+.historyCounts .prayer-quran { background: #c27a0a; }
+
+.historyFilters { display: flex; gap: 6px; padding: 10px 16px; border-bottom: 1px solid #e6ebf2; overflow-x: auto; }
+.historyFilters button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #d6dee9; border-radius: 999px; background: white; color: #526176; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.historyFilters button span { padding: 0 6px; border-radius: 999px; background: #eef1f5; color: #627086; font-size: 11px; }
+.historyFilters button.active { border-color: #214f91; background: #214f91; color: white; }
+.historyFilters button.active span { background: rgba(255,255,255,.2); color: white; }
+
+.historyList { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 12px; display: grid; gap: 6px; align-content: start; }
+.historyDay { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(130px, 200px) 28px; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 1px solid #e1e7ef; border-radius: 10px; background: white; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.historyDay:hover { border-color: #9fb4d0; background: #f8fbff; }
+.historyDay.isToday { border-color: #9cb8e8; }
+.historyDate { display: grid; justify-items: center; padding: 4px 0; border-radius: 8px; background: #f2f5f9; color: #69758a; line-height: 1.15; }
+.historyDate small { font-size: 10.5px; font-weight: 700; text-transform: uppercase; }
+.historyDate strong { color: #172033; font-size: 18px; }
+.historyDay.isFriday .historyDate { background: #e2f6f1; color: #0f8a74; }
+.historyDay.isToday .historyDate { background: #e7efff; color: #2563eb; }
+.historyPrayers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.historyPrayer { display: grid; justify-items: center; gap: 3px; min-width: 0; }
+.historyPrayer small { color: #8a96a8; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.historyPrayer .prayerBadge { min-width: 0; width: 100%; max-width: 72px; text-align: center; }
+.historyQuran { display: flex; flex-wrap: wrap; gap: 4px; }
+.historyQuran .prayerBadge { min-width: 0; }
+.historyEdit { display: grid; place-items: center; color: #9aa6b5; }
+.historyDay:hover .historyEdit { color: #214f91; }
+.prayerHistoryModal .prayerEmpty { margin: 12px 0; }
+.prayerHistoryModal .pagination { border-top: 1px solid #e6ebf2; }
+
+@media (max-width: 640px) {
+  .historySummary { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 12px; }
+  .historyRate { grid-auto-flow: column; justify-content: center; align-items: baseline; gap: 6px; }
+  .historyCounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 12px; }
+  .historyFilters { padding: 8px 12px; }
+  .historyList { padding: 8px; }
+  .historyDay { grid-template-columns: 44px minmax(0, 1fr); gap: 8px 10px; padding: 8px; }
+  .historyDate { grid-row: span 2; align-self: stretch; align-content: center; }
+  .historyPrayers { gap: 3px; }
+  .historyPrayer small { font-size: 9.5px; }
+  .historyPrayer .prayerBadge { padding: 4px 2px; font-size: 10px; }
+  .historyEdit { display: none; }
+}

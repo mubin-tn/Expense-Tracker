@@ -1,5 +1,6 @@
 import type { Expense, PeriodOption } from "./types";
 
+/** All categories, A–Z (sorted below so new ones can be added anywhere). */
 export const categories = [
   "Salary",
   "Business Income",
@@ -36,7 +37,7 @@ export const categories = [
   "Reserve",
   "Personal Fooding",
   "Other Expense",
-];
+].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 
 export const LOAN_TYPES = ["Loan Taken", "Loan Repayment", "Loan Given", "Loan Returned"];
 export const INCOME_TYPES = ["Income", "Loan Taken", "Loan Returned"];

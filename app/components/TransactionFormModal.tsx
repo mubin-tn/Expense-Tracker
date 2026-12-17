@@ -1,12 +1,13 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import type { Expense } from "../lib/types";
-import { categories, getLocalDateString, LOAN_TYPES } from "../lib/utils";
+import { categories, getLocalDateString, LOAN_TYPES, money } from "../lib/utils";
 import { type AccountKind, accountForType, kindOfAccount, MFS_FEE, MOBILE_BANKING, OPENING_BALANCE, TRANSFERS } from "../lib/accounts";
 import Modal, { stopPropagation } from "./Modal";
 import SuggestInput from "./SuggestInput";
 import Spinner from "./Spinner";
+import { evaluateAmount, isExpression } from "../lib/calc";
 
 const BANK_TYPES = ["Cash Withdraw", "Cash Deposit", "Bank to Bank Transfer"];
 const MOBILE_TYPES = ["Cash to MFS", "MFS to Cash", "Bank to MFS", "MFS to Bank", "MFS to MFS", MFS_FEE];
@@ -14,6 +15,7 @@ const MOBILE_TYPES = ["Cash to MFS", "MFS to Cash", "Bank to MFS", "MFS to Bank"
 const FIXED_CATEGORY_TYPES = [...LOAN_TYPES, ...BANK_TYPES, ...MOBILE_TYPES, OPENING_BALANCE];
 /** Types whose Account follows from the type itself. */
 const isLockedAccount = (type: string) => Boolean(TRANSFERS[type]) || type === MFS_FEE;
+const CALC_KEYS = [["+", "Add"], ["−", "Subtract"], ["×", "Multiply"], ["÷", "Divide"]] as const;
 const kindLabel: Record<Exclude<AccountKind, "cash">, string> = { bank: "bank", mfs: "MFS wallet" };
 
 type Named = Exclude<AccountKind, "cash">;
@@ -130,6 +132,28 @@ export default function TransactionFormModal({ editing, prefill, bankAccounts, d
     return count[sides.from] > 0 && count[sides.to] > 0;
   }
 
+  // Amount can be a sum: 1200+350, 3*450, (500+250)/2.
+  const amountRef = useRef<HTMLInputElement>(null);
+  const sum = isExpression(form.amount) ? evaluateAmount(form.amount) : undefined;
+
+  /** Swap a finished sum for its result (left alone if it can't be worked out). */
+  function finishSum() {
+    if (sum !== undefined && sum !== null && sum >= 0) setForm((current) => ({ ...current, amount: String(sum) }));
+  }
+
+  /** Put an operator at the cursor; phone number pads have no + × ÷ keys. */
+  function insertOperator(operator: string) {
+    const input = amountRef.current;
+    const start = input?.selectionStart ?? form.amount.length;
+    const end = input?.selectionEnd ?? form.amount.length;
+    const next = form.amount.slice(0, start) + operator + form.amount.slice(end);
+    setForm((current) => ({ ...current, amount: next }));
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + 1, start + 1);
+    });
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault();
     if (saving) return;
@@ -137,13 +161,19 @@ export default function TransactionFormModal({ editing, prefill, bankAccounts, d
       setError(`Choose two different ${transfer.from === "mfs" ? "wallets" : "banks"} for a transfer.`);
       return;
     }
+    const amount = evaluateAmount(form.amount);
+    if (amount === null || amount < 0) {
+      setError("Amount must be a number or a sum like 1200+350 that comes to zero or more.");
+      return;
+    }
+    setForm((current) => ({ ...current, amount: String(amount) }));
     setSaving(true);
     setError("");
     try {
       const response = await fetch(editing ? `/api/expenses/${editing.id}` : "/api/expenses", {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, amount: String(amount) }),
       });
       if (!response.ok) throw new Error();
       onSaved();
@@ -199,12 +229,22 @@ export default function TransactionFormModal({ editing, prefill, bankAccounts, d
           <label>
             Amount
             <input
-              type="number"
-              step="0.01"
+              ref={amountRef}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="e.g. 1200+350"
               value={form.amount}
               onChange={(e) => setForm({ ...form, amount: e.target.value })}
+              onBlur={finishSum}
               required
             />
+            <span className="calcBar">
+              {CALC_KEYS.map(([key, label]) => (
+                <button key={key} type="button" className="calcKey" onMouseDown={(e) => e.preventDefault()} onClick={() => insertOperator(key)} aria-label={label}>{key}</button>
+              ))}
+              {sum !== undefined && <output className={sum === null ? "calcResult invalid" : "calcResult"}>{sum === null ? "Can't work this out" : `= ${money(sum)}`}</output>}
+            </span>
           </label>
           <label>
             Date

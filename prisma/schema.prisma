@@ -65,6 +65,8 @@ model PrayerRecord {
   isha       String   @default("")
   /// Quran recited that day: yasin, rahman, waqiah, mulk, others — or just "no" / "na"
   recitation String[] @default([])
+  /// Fridays: recited Surah Al-Kahf — "yes", "no" or "" (not set)
+  kahf       String   @default("")
   createdAt  DateTime @default(now())
   userId     String?
   user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)

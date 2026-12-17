@@ -46,6 +46,9 @@ async function loadNextPrayer(): Promise<string> {
     }).find((prayer) => prayer.minutes > nowMinutes);
 
     if (!upcoming) return "Fajr · Tomorrow · Dhaka";
+    // Friday in Dhaka: Dhuhr is Jummah.
+    const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", weekday: "short" }).format(new Date());
+    if (upcoming.name === "Dhuhr" && weekday === "Fri") upcoming.name = "Jummah";
     const displayTime = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" })
       .format(new Date(2000, 0, 1, upcoming.hour, upcoming.minute));
     return `${upcoming.name} · ${displayTime} · Dhaka`;

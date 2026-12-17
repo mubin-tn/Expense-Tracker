@@ -85,7 +85,7 @@ export default function TransactionFiltersProvider({ children }: { children: Rea
   );
   const filters = [
     { label: "Type", value: typeFilter, set: setTypeFilter, options: optionsFrom(TYPES, periodTransactions.map((item) => item.type)) },
-    { label: "Category", value: categoryFilter, set: setCategoryFilter, options: optionsFrom(categories, periodTransactions.map((item) => item.category)) },
+    { label: "Category", value: categoryFilter, set: setCategoryFilter, options: optionsFrom(categories, periodTransactions.map((item) => item.category)).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })) },
     { label: "Account", value: accountFilter, set: setAccountFilter, options: optionsFrom(ACCOUNTS, periodTransactions.map((item) => item.account)) },
   ];
   const hasFilters = typeFilter !== ALL || categoryFilter !== ALL || accountFilter !== ALL || moneyFilter !== ALL || dateFilter.period !== DEFAULT_DATE_FILTER.period;

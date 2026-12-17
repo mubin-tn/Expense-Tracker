@@ -58,6 +58,10 @@ export async function POST(req: Request) {
     if (recitation === null) {
       return NextResponse.json({ error: "No or N/A can't be combined with other recitations" }, { status: 400 });
     }
+    const kahf = body.kahf === undefined ? undefined : String(body.kahf);
+    if (kahf !== undefined && !["", "yes", "no"].includes(kahf)) {
+      return NextResponse.json({ error: "Al-Kahf must be yes, no or empty" }, { status: 400 });
+    }
     const record = await prisma.prayerRecord.upsert({
       where: { userId_date: { userId, date } },
       update: {
@@ -67,6 +71,7 @@ export async function POST(req: Request) {
         maghrib: String(body.maghrib ?? ""),
         isha: String(body.isha ?? ""),
         ...(recitation && { recitation }),
+        ...(kahf !== undefined && { kahf }),
       },
       create: {
         date,
@@ -77,6 +82,7 @@ export async function POST(req: Request) {
         maghrib: String(body.maghrib ?? ""),
         isha: String(body.isha ?? ""),
         recitation: recitation ?? [],
+        kahf: kahf ?? "",
       },
     });
 
