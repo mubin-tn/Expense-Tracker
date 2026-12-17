@@ -189,9 +189,21 @@ export function QuranSettings({ children }: { children: ReactNode }) {
  * right (finger moves left → right) goes forward. Vertical scrolling and
  * pinch-zoom are left alone.
  */
-export function useSwipe(ref: RefObject<HTMLElement | null>, onNext: () => void, onPrev: () => void) {
-  const handlers = useRef({ onNext, onPrev });
-  handlers.current = { onNext, onPrev };
+export function useSwipe(
+  ref: RefObject<HTMLElement | null>,
+  onNext: () => void,
+  onPrev: () => void,
+  options: {
+    /** The element that follows the finger (default: the swiped element itself). */
+    target?: () => HTMLElement | null;
+    /** How far it follows: 1 = with the finger. */
+    follow?: number;
+    /** While dragging sideways: "next" / "prev", and null when the drag ends. */
+    onDrag?: (direction: "next" | "prev" | null) => void;
+  } = {}
+) {
+  const handlers = useRef({ onNext, onPrev, options });
+  handlers.current = { onNext, onPrev, options };
 
   useEffect(() => {
     const element = ref.current;
@@ -199,18 +211,21 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, onNext: () => void,
     let start: { x: number; y: number } | null = null;
     let horizontal: boolean | null = null;
 
+    const moving = () => handlers.current.options.target?.() ?? element;
     const reset = () => {
-      element.style.transition = "transform .2s ease";
-      element.style.transform = "";
+      const target = moving();
+      target.style.transition = "transform .2s ease";
+      target.style.transform = "";
       start = null;
       horizontal = null;
+      handlers.current.options.onDrag?.(null);
     };
     const onStart = (event: TouchEvent) => {
       const target = event.target as HTMLElement;
       if (event.touches.length !== 1 || target.closest("input, select, textarea, button")) return;
       start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
       horizontal = null;
-      element.style.transition = "";
+      moving().style.transition = "";
     };
     const onMove = (event: TouchEvent) => {
       if (!start) return;
@@ -218,7 +233,10 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, onNext: () => void,
       const dx = event.touches[0].clientX - start.x;
       const dy = event.touches[0].clientY - start.y;
       if (horizontal === null && Math.hypot(dx, dy) > 10) horizontal = Math.abs(dx) > Math.abs(dy) * 1.5;
-      if (horizontal) element.style.transform = `translateX(${dx * 0.35}px)`;
+      if (horizontal) {
+        moving().style.transform = `translateX(${dx * (handlers.current.options.follow ?? 0.35)}px)`;
+        handlers.current.options.onDrag?.(dx > 0 ? "next" : "prev");
+      }
     };
     const onEnd = (event: TouchEvent) => {
       if (!start) return;
