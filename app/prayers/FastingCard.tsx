@@ -3,18 +3,25 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { FAST_LABELS, fastInfo, upcomingFasts, type FastDay } from "../lib/fasting";
 import { clock, formatLeft, spanProgress, toMinutes } from "../lib/prayerTimes";
+import { zonedNow } from "../lib/prayerLocation";
 import TimeBar from "./TimeBar";
 
 const pad = (value: number) => String(value).padStart(2, "0");
-const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+/** "YYYY-MM-DD" moved by some days. */
+const shiftDay = (day: string, by: number) => {
+  const date = new Date(`${day}T12:00:00`);
+  date.setDate(date.getDate() + by);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
 const shortDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 /**
- * Sunnah fasting for Bangladesh: today's or tomorrow's fast (Monday, Thursday,
+ * Sunnah fasting where you are: today's or tomorrow's fast (Monday, Thursday,
  * Ayyam al-Bid) with the time left to iftar or to the end of suhoor, or the
- * next fast day. `byDate`: Bangladesh Hijri dates and times (useHijriCalendar).
+ * next fast day. `byDate`: local Hijri dates and times
+ * (useHijriCalendar); `zone`: the city's time zone, for its clock.
  */
-export default function FastingCard({ byDate, failed }: { byDate: Map<string, FastDay>; failed: boolean }) {
+export default function FastingCard({ byDate, failed, zone }: { byDate: Map<string, FastDay>; failed: boolean; zone?: string }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30000);
@@ -22,12 +29,13 @@ export default function FastingCard({ byDate, failed }: { byDate: Map<string, Fa
   }, []);
 
   const bdDays = useMemo(() => [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)), [byDate]);
-  const todayKey = dayKey(now);
-  const tomorrowKey = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const here = zonedNow(zone, now);
+  const todayKey = here.date;
+  const tomorrowKey = shiftDay(todayKey, 1);
   const today = byDate.get(todayKey);
   const tomorrow = byDate.get(tomorrowKey);
-  const yesterday = byDate.get(dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)));
-  const minute = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const yesterday = byDate.get(shiftDay(todayKey, -1));
+  const minute = here.minute;
   const upcoming = useMemo(() => upcomingFasts(bdDays, tomorrowKey, 1), [bdDays, tomorrowKey]);
 
   if (failed) return null; // offline: the rest of the page still works

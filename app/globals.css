@@ -1523,3 +1523,10 @@ body:has(.modalBackdrop) .menuFab { display: none; }
 .prayerWeekDay.isFast { border-color: #cbb9ee; background: #faf7ff; }
 .prayerWeekDay.isFast .prayerWeekHijri { color: #5b3e96; }
 .prayerWeekDay.isFast.selected { border-color: #214f91; }
+
+/* Prayers: the ⚙ prayer settings */
+.prayerOtherCity { display: flex; gap: 6px; }
+.prayerOtherCity input { flex: 1; min-width: 0; padding: 8px; border: 1px solid #ccd5e1; border-radius: 6px; font-size: 14px; }
+.prayerOtherCity button { flex: none; padding: 6px 12px; }
+.prayerSettingsNote { margin: 0; color: #69758a; font-size: 12px; line-height: 1.4; }
+.prayerSettingsError { margin: 0; color: #b91c1c; font-size: 12px; font-weight: 700; }

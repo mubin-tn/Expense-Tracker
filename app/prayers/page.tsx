@@ -3,12 +3,14 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import TimeBar from "./TimeBar";
 import FastingCard from "./FastingCard";
-import { DEFAULT_HIJRI_OFFSET, useHijriCalendar } from "./useHijriCalendar";
+import { useHijriCalendar } from "./useHijriCalendar";
+import PrayerSettings from "./PrayerSettings";
 import { FAST_LABELS, fastInfo, hijriLabel } from "../lib/fasting";
 import Modal, { stopPropagation } from "../components/Modal";
 import Pagination, { usePagedRows } from "../components/Pagination";
 import type { KahfStatus, PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus, RecitationKey } from "../lib/types";
 import { getLocalDateString, PAGE_SIZES } from "../lib/utils";
+import { timingsUrl, usePrayerLocation, zonedNow } from "../lib/prayerLocation";
 import { clock, dayPlan, formatLeft, nowIn, spanProgress, toMinutes, type Restricted } from "../lib/prayerTimes";
 import { EditIcon, HistoryIcon } from "../components/Icons";
 import { BookGlyph, CalendarGlyph, ChartGlyph, CrossGlyph, MosqueGlyph, PeopleGlyph, StatSummary, StatTile } from "../components/StatTile";
@@ -156,6 +158,9 @@ export default function PrayersPage() {
   const [showHistory, setShowHistory] = useState(false);
   const [saveState, setSaveState] = useState<"" | "saving" | "saved" | "error">("");
   const today = getLocalDateString();
+  const location = usePrayerLocation();
+  /** The chosen city's time zone (from the prayer times), for its clock. */
+  const [zone, setZone] = useState<string | undefined>(undefined);
 
   // "Saved" fades after a moment.
   useEffect(() => {
@@ -173,17 +178,21 @@ export default function PrayersPage() {
 
   useEffect(() => {
     const [year, month, day] = selectedDate.split("-");
-    fetch(`https://api.aladhan.com/v1/timingsByCity/${day}-${month}-${year}?city=Dhaka&country=Bangladesh&method=3`)
+    let current = true;
+    fetch(timingsUrl(`${day}-${month}-${year}`, location))
       .then((response) => response.json())
       .then((data) => {
+        if (!current) return;
         const timings = data?.data?.timings as Record<string, string> | undefined;
         if (!timings) throw new Error("Prayer times unavailable");
+        if (typeof data?.data?.meta?.timezone === "string") setZone(data.data.meta.timezone);
         setPrayerTimes(Object.fromEntries(
           ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha", "Sunrise", "Sunset"].map((name) => [name, timings[name]?.split(" ")[0] ?? ""])
         ));
       })
-      .catch(() => setPrayerTimes(null));
-  }, [selectedDate]);
+      .catch(() => current && setPrayerTimes(null));
+    return () => { current = false; };
+  }, [selectedDate, location]);
 
   const selectedRecord = records.find((record) => dayOf(record) === selectedDate);
 
@@ -256,29 +265,24 @@ export default function PrayersPage() {
     return Array.from({ length: 7 }, (_, index) => shiftDate(last, index - 6));
   }, [selectedDate, today]);
 
-  // The clock, in minutes after midnight, for the countdowns (today only).
-  const [minuteNow, setMinuteNow] = useState(() => {
-    const now = new Date();
-    return now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-  });
+  // The chosen city's clock: its date and minutes after midnight, for the countdowns (today only).
+  const [here, setHere] = useState(() => zonedNow());
   useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      setMinuteNow(now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60);
-    };
+    const tick = () => setHere(zonedNow(zone));
     tick();
     const timer = setInterval(tick, 15000);
     return () => clearInterval(timer);
-  }, []);
+  }, [zone]);
+  const minuteNow = here.minute;
   const plan = useMemo(() => (prayerTimes ? dayPlan(prayerTimes) : null), [prayerTimes]);
-  const isToday = selectedDate === today;
+  const isToday = selectedDate === here.date;
   /** The prayer window or restricted time we're in now (today only). */
   const timeNow = isToday && plan ? nowIn(plan, minuteNow) : null;
   const [showMakruhInfo, setShowMakruhInfo] = useState(false);
 
-  // Bangladesh Hijri dates and sunnah fasts, for today, the selected day and the week strip.
+  // Local Hijri dates and sunnah fasts, for today, the selected day and the week strip.
   const hijriDays = useMemo(() => [today, selectedDate, ...weekDays], [today, selectedDate, weekDays]);
-  const hijri = useHijriCalendar(hijriDays);
+  const hijri = useHijriCalendar(hijriDays, location);
   const selectedHijri = hijri.byDate.get(selectedDate);
   const selectedFast = selectedHijri ? fastInfo(selectedHijri) : null;
   // The date line (date, tags, Hijri date) as big as fits on one line: shrink step by step from full size.
@@ -304,7 +308,7 @@ export default function PrayersPage() {
   /** Time left for the selected day's fast: to the end of suhoor, then to iftar. */
   const fastLeft = (() => {
     if (!selectedHijri || !selectedFast || selectedFast.forbidden || (!selectedFast.kinds.length && !selectedFast.ramadan)) return null;
-    const ahead = Math.round((new Date(`${selectedDate}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
+    const ahead = Math.round((new Date(`${selectedDate}T12:00:00`).getTime() - new Date(`${here.date}T12:00:00`).getTime()) / 86400000);
     if (ahead < 0) return null;
     const fajr = ahead * 1440 + toMinutes(selectedHijri.fajr);
     const maghrib = ahead * 1440 + toMinutes(selectedHijri.maghrib);
@@ -317,13 +321,13 @@ export default function PrayersPage() {
 
   // The next prayer today, highlighted.
   const nextPrayer = useMemo(() => {
-    if (selectedDate !== today || !prayerTimes) return null;
+    if (!isToday || !prayerTimes) return null;
     const next = prayers.find(([, label]) => {
       const [hour, minute] = (prayerTimes[label] ?? "").split(":").map(Number);
       return hour * 60 + minute > minuteNow;
     });
     return next?.[0] ?? null;
-  }, [selectedDate, today, prayerTimes, minuteNow]);
+  }, [isToday, prayerTimes, minuteNow]);
 
   /** A restricted time, slotted between the prayers it falls between. */
   const restrictedRow = (item: Restricted) => {
@@ -398,7 +402,8 @@ export default function PrayersPage() {
         <StatTile tone="net" icon={<ChartGlyph />} label="Prayed on time" value={stats.rate === null ? "–" : `${stats.rate}%`} highlight negative={stats.rate !== null && stats.rate < 50} />
       </StatSummary>
 
-      <FastingCard byDate={hijri.byDate} failed={hijri.failed} />
+      <FastingCard byDate={hijri.byDate} failed={hijri.failed} zone={zone} />
+      <PrayerSettings location={location} hijri={hijri} todayHijri={hijri.byDate.get(here.date)} />
 
       <section className="panel bsTablePanel prayerPanel">
         <div className="prayerDayHead">
@@ -412,14 +417,7 @@ export default function PrayersPage() {
               </h2>
               {selectedHijri && (
                 <div className="prayerHijri">
-                  <span title="Hijri date in Bangladesh">☾ {hijriLabel(selectedHijri.hijri)}</span>
-                  <span className="prayerHijriAdjust" role="group" aria-label="Adjust Hijri date">
-                    <button type="button" onClick={() => hijri.setOffset(hijri.offset - 1)} disabled={hijri.offset <= -2} aria-label="Hijri date one day earlier" title="Hijri date one day earlier">−</button>
-                    <button type="button" onClick={() => hijri.setOffset(hijri.offset + 1)} disabled={hijri.offset >= 1} aria-label="Hijri date one day later" title="Hijri date one day later">+</button>
-                    {hijri.offset !== DEFAULT_HIJRI_OFFSET && (
-                      <button type="button" className="reset" onClick={() => hijri.setOffset(DEFAULT_HIJRI_OFFSET)} title="Back to Bangladesh's usual date (Saudi −1 day)">Reset</button>
-                    )}
-                  </span>
+                  <span title={`Hijri date in ${location.city}`}>☾ {hijriLabel(selectedHijri.hijri)}</span>
                 </div>
               )}
             </div>

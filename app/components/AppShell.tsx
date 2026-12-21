@@ -6,6 +6,7 @@ import { authClient } from "@/lib/auth-client";
 import DataProvider, { useData } from "./DataProvider";
 import { CloseOnBack } from "./Modal";
 import { LogoutIcon, MoonIcon } from "./Icons";
+import { timingsUrl, usePrayerLocation, zonedNow, type PrayerLocation } from "../lib/prayerLocation";
 
 const tabs = [
   { href: "/", label: "Balance Summary" },
@@ -29,25 +30,26 @@ const subPages: Record<string, string> = {
 const isActive = (pathname: string, href: string) =>
   pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
-async function loadNextPrayer(): Promise<string> {
+/** The next prayer in the chosen city (prayer page settings), on its own clock. */
+async function loadNextPrayer(location: PrayerLocation): Promise<string> {
   try {
-    const today = new Date();
-    const date = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
-    const response = await fetch(
-      `https://api.aladhan.com/v1/timingsByCity/${date}?city=Dhaka&country=Bangladesh&method=3`
-    );
-    const data = await response.json();
-    const timings = data?.data?.timings as Record<string, string> | undefined;
-    if (!timings) throw new Error("Prayer times unavailable");
-
-    const nowParts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Dhaka",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(new Date());
-    const nowValues = Object.fromEntries(nowParts.map((part) => [part.type, part.value]));
-    const nowMinutes = Number(nowValues.hour) * 60 + Number(nowValues.minute);
+    // Today in the city: ask for the device's date first, then check it against the city's time zone.
+    const fetchDay = async (day: string) => {
+      const [year, month, date] = day.split("-");
+      const response = await fetch(timingsUrl(`${date}-${month}-${year}`, location));
+      const data = await response.json();
+      const timings = data?.data?.timings as Record<string, string> | undefined;
+      if (!timings) throw new Error("Prayer times unavailable");
+      return { timings, zone: typeof data?.data?.meta?.timezone === "string" ? data.data.meta.timezone as string : undefined };
+    };
+    let day = zonedNow().date;
+    let { timings, zone } = await fetchDay(day);
+    const here = zonedNow(zone);
+    if (here.date !== day) {
+      day = here.date;
+      ({ timings, zone } = await fetchDay(day));
+    }
+    const nowMinutes = here.minute;
 
     const upcoming = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"].map((name) => {
       const time = timings[name].split(" ")[0];
@@ -55,13 +57,12 @@ async function loadNextPrayer(): Promise<string> {
       return { name, hour, minute, minutes: hour * 60 + minute };
     }).find((prayer) => prayer.minutes > nowMinutes);
 
-    if (!upcoming) return "Fajr · Tomorrow · Dhaka";
-    // Friday in Dhaka: Dhuhr is Jummah.
-    const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", weekday: "short" }).format(new Date());
-    if (upcoming.name === "Dhuhr" && weekday === "Fri") upcoming.name = "Jummah";
+    if (!upcoming) return `Fajr · Tomorrow · ${location.city}`;
+    // Friday there: Dhuhr is Jummah.
+    if (upcoming.name === "Dhuhr" && new Date(`${day}T12:00:00`).getDay() === 5) upcoming.name = "Jummah";
     const displayTime = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" })
       .format(new Date(2000, 0, 1, upcoming.hour, upcoming.minute));
-    return `${upcoming.name} · ${displayTime} · Dhaka`;
+    return `${upcoming.name} · ${displayTime} · ${location.city}`;
   } catch {
     return "Prayer times unavailable";
   }
@@ -73,9 +74,12 @@ function Shell({ children }: { children: ReactNode }) {
   const { openAdd } = useData();
   const [prayerStatus, setPrayerStatus] = useState("Next prayer loading...");
 
+  const prayerLocation = usePrayerLocation();
   useEffect(() => {
-    loadNextPrayer().then(setPrayerStatus);
-  }, []);
+    let current = true;
+    loadNextPrayer(prayerLocation).then((status) => current && setPrayerStatus(status));
+    return () => { current = false; };
+  }, [prayerLocation]);
 
   // Once the page tabs scroll out of view, a ☰ button stays in the corner;
   // it opens the whole menu over the page, so you keep your place.
@@ -122,7 +126,7 @@ function Shell({ children }: { children: ReactNode }) {
         </div>
         <div className="topbarActions">
           {pathname === "/" && (
-            <div className="prayerStatus" title="Next prayer time in Dhaka">
+            <div className="prayerStatus" title={`Next prayer time in ${prayerLocation.city}`}>
               <span className="prayerIcon" aria-hidden="true"><MoonIcon size={18} /></span>
               <div>
                 <small>Next prayer</small>

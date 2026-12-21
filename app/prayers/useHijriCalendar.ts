@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { shiftHijri, type FastDay, type HijriDate } from "../lib/fasting";
+import { calendarUrl, countryOf, locationKey, type PrayerLocation } from "../lib/prayerLocation";
 
-const OFFSET_KEY = "fasting.hijriOffset";
-/** Bangladesh usually begins Hijri months a day after Saudi Arabia. */
-export const DEFAULT_HIJRI_OFFSET = -1;
-const CACHE_PREFIX = "fasting.cal.v1.";
+/** The Hijri adjustment, one per country ("fasting.hijriOffset" alone: Bangladesh, from before). */
+const offsetKey = (country: string) => (country === "BD" ? "fasting.hijriOffset" : `fasting.hijriOffset.${country}`);
+const CACHE_PREFIX = "fasting.cal.v2.";
 
 type ApiDay = {
   timings: Record<string, string>;
@@ -21,15 +21,15 @@ const shiftMonth = (month: string, by: number) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
 };
 
-/** One Gregorian month of Dhaka Fajr/Maghrib with the Saudi (Umm al-Qura) Hijri date, cached on the device. */
-async function loadMonth(month: string): Promise<FastDay[]> {
-  const key = `${CACHE_PREFIX}${month}`;
+/** One Gregorian month of a city's Fajr/Maghrib with the Saudi (Umm al-Qura) Hijri date, cached on the device. */
+async function loadMonth(month: string, location: PrayerLocation): Promise<FastDay[]> {
+  const key = `${CACHE_PREFIX}${locationKey(location)}.${month}`;
   try {
     const cached = localStorage.getItem(key);
     if (cached) return JSON.parse(cached) as FastDay[];
   } catch { /* no storage */ }
   const [year, index] = month.split("-").map(Number);
-  const response = await fetch(`https://api.aladhan.com/v1/calendarByCity/${year}/${index}?city=Dhaka&country=Bangladesh&method=3&calendarMethod=UAQ`);
+  const response = await fetch(calendarUrl(year, index, location));
   const body = await response.json();
   if (!Array.isArray(body?.data)) throw new Error("calendar unavailable");
   const days: FastDay[] = (body.data as ApiDay[]).map((item) => {
@@ -42,21 +42,25 @@ async function loadMonth(month: string): Promise<FastDay[]> {
 }
 
 /**
- * Hijri dates for Bangladesh (the Saudi calendar shifted by `offset` days,
- * adjustable and remembered) with each day's Fajr and Maghrib, for the months
- * around the given days ("YYYY-MM-DD").
+ * Hijri dates where you are (the Saudi calendar shifted by the country's usual
+ * days, adjustable and remembered per country) with each day's Fajr and
+ * Maghrib, for the months around the given days ("YYYY-MM-DD").
  */
-export function useHijriCalendar(forDays: string[]) {
+export function useHijriCalendar(forDays: string[], location: PrayerLocation) {
+  const place = locationKey(location);
+  const defaultOffset = countryOf(location.country).hijriOffset;
+  /** Loaded months by "place|YYYY-MM". */
   const [months, setMonths] = useState<Record<string, FastDay[]>>({});
-  const [failed, setFailed] = useState(false);
-  const [offset, setOffsetState] = useState(DEFAULT_HIJRI_OFFSET);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ country: string; offset: number } | null>(null);
   const requested = useRef(new Set<string>());
 
   useEffect(() => {
-    const saved = localStorage.getItem(OFFSET_KEY);
-    const value = Number(saved);
-    if (saved !== null && Number.isInteger(value) && Math.abs(value) <= 2) setOffsetState(value);
-  }, []);
+    const raw = localStorage.getItem(offsetKey(location.country));
+    const value = Number(raw);
+    setSaved(raw !== null && Number.isInteger(value) && Math.abs(value) <= 2 ? { country: location.country, offset: value } : null);
+  }, [location.country]);
+  const offset = saved?.country === location.country ? saved.offset : defaultOffset;
 
   // Each day's month, plus the months either side (the shift needs neighbours).
   const wanted = useMemo(() => {
@@ -70,22 +74,31 @@ export function useHijriCalendar(forDays: string[]) {
 
   useEffect(() => {
     for (const month of wanted) {
-      if (requested.current.has(month)) continue;
-      requested.current.add(month);
-      loadMonth(month)
-        .then((days) => setMonths((current) => ({ ...current, [month]: days })))
-        .catch(() => setFailed(true));
+      const key = `${place}|${month}`;
+      if (requested.current.has(key)) continue;
+      requested.current.add(key);
+      loadMonth(month, location)
+        .then((days) => {
+          setMonths((current) => ({ ...current, [key]: days }));
+          setFailed((current) => (current === place ? null : current));
+        })
+        .catch(() => {
+          requested.current.delete(key); // try again next time
+          setFailed(place);
+        });
     }
-  }, [wanted]);
+    // `location` is the same place as `place`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, place]);
 
   const setOffset = useCallback((value: number) => {
-    setOffsetState(value);
-    localStorage.setItem(OFFSET_KEY, String(value));
-  }, []);
+    setSaved({ country: location.country, offset: value });
+    try { localStorage.setItem(offsetKey(location.country), String(value)); } catch { /* no storage */ }
+  }, [location.country]);
 
-  // Consecutive runs of loaded days, shifted to Bangladesh dates.
+  // Consecutive runs of loaded days here, shifted to local Hijri dates.
   const byDate = useMemo(() => {
-    const all = Object.keys(months).sort().flatMap((month) => months[month]);
+    const all = Object.keys(months).filter((key) => key.startsWith(`${place}|`)).sort().flatMap((key) => months[key]);
     const map = new Map<string, FastDay>();
     let run: FastDay[] = [];
     const flush = () => {
@@ -99,9 +112,9 @@ export function useHijriCalendar(forDays: string[]) {
     });
     flush();
     return map;
-  }, [months, offset]);
+  }, [months, offset, place]);
 
-  return { byDate, offset, setOffset, failed };
+  return { byDate, offset, defaultOffset, setOffset, failed: failed === place };
 }
 
 const isNextDay = (a: string, b: string) => {
