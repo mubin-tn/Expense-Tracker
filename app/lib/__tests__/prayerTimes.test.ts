@@ -24,20 +24,36 @@ describe("prayer day plan", () => {
     ]);
   });
 
-  it("knows what time it is", () => {
-    expect(nowIn(plan, at("05:30"))).toMatchObject({ kind: "prayer", key: "fajr" });
-    expect(nowIn(plan, at("06:30"))).toMatchObject({ kind: "restricted", key: "sunrise" });
-    expect(nowIn(plan, at("09:00"))).toBeNull(); // Duha: no fard prayer
-    expect(nowIn(plan, at("11:50"))).toMatchObject({ kind: "restricted", key: "zawal" });
-    expect(nowIn(plan, at("16:00"))).toMatchObject({ kind: "prayer", key: "asr" });
-    expect(nowIn(plan, at("17:10"))).toMatchObject({ kind: "restricted", key: "sunset" });
-    expect(nowIn(plan, at("17:21"))).toBeNull(); // between sunset and Maghrib
-    expect(nowIn(plan, at("22:00"))).toMatchObject({ kind: "prayer", key: "isha" });
+  it("knows which prayer time it is", () => {
+    const prayer = (time: string) => nowIn(plan, at(time)).prayer?.key ?? null;
+    expect(prayer("05:30")).toBe("fajr");
+    expect(prayer("06:30")).toBeNull(); // after sunrise: Fajr is over
+    expect(prayer("09:00")).toBeNull(); // Duha: no fard prayer
+    expect(prayer("11:50")).toBeNull(); // zawal, before Dhuhr
+    expect(prayer("12:30")).toBe("dhuhr");
+    expect(prayer("16:00")).toBe("asr");
+    expect(prayer("17:21")).toBeNull(); // between sunset and Maghrib
+    expect(prayer("18:00")).toBe("maghrib");
+    expect(prayer("22:00")).toBe("isha");
+  });
+
+  it("knows the restricted times", () => {
+    const restricted = (time: string) => nowIn(plan, at(time)).restricted?.key ?? null;
+    expect(restricted("06:30")).toBe("sunrise");
+    expect(restricted("11:50")).toBe("zawal");
+    expect(restricted("17:10")).toBe("sunset");
+    expect(restricted("16:00")).toBeNull();
+  });
+
+  it("keeps Asr running until sunset, alongside the sunset restricted time", () => {
+    const now = nowIn(plan, at("17:10"));
+    expect(now.prayer).toMatchObject({ key: "asr", span: { end: at("17:20") } });
+    expect(now.restricted?.key).toBe("sunset");
   });
 
   it("treats the small hours as last night's Isha", () => {
-    const night = nowIn(plan, at("02:00"));
-    expect(night).toMatchObject({ kind: "prayer", key: "isha" });
+    const night = nowIn(plan, at("02:00")).prayer;
+    expect(night).toMatchObject({ key: "isha" });
     expect(night?.span.end).toBe(at("05:10"));
     expect(spanProgress(night!.span, at("02:00"))).toBeGreaterThan(0.5);
   });

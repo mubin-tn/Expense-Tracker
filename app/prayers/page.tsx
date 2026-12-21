@@ -290,6 +290,7 @@ export default function PrayersPage() {
   const isToday = selectedDate === today;
   /** The prayer window or restricted time we're in now (today only). */
   const timeNow = isToday && plan ? nowIn(plan, minuteNow) : null;
+  const [showMakruhInfo, setShowMakruhInfo] = useState(false);
 
   // The next prayer today, highlighted.
   const nextPrayer = useMemo(() => {
@@ -303,7 +304,7 @@ export default function PrayersPage() {
 
   /** A restricted time, slotted between the prayers it falls between. */
   const restrictedRow = (item: Restricted) => {
-    const active = timeNow?.kind === "restricted" && timeNow.key === item.key;
+    const active = timeNow?.restricted?.key === item.key;
     const startsIn = isToday ? item.start - minuteNow : -1;
     const soon = !active && startsIn > 0 && startsIn <= 60;
     const past = isToday && minuteNow >= item.end;
@@ -443,27 +444,58 @@ export default function PrayersPage() {
           {prayers.map(([key, label]) => {
             const current = selectedRecord?.[key] ?? "";
             const span = plan?.windows[key];
-            const isNow = timeNow?.kind === "prayer" && timeNow.key === key;
-            const nowSpan = isNow ? timeNow.span : null;
+            const isNow = timeNow?.prayer?.key === key;
+            const nowSpan = isNow ? timeNow!.prayer!.span : null;
+            // The prayer's time is still running inside a restricted time (Asr before sunset).
+            const makruh = Boolean(nowSpan && timeNow?.restricted);
             const startsIn = isToday && span ? span.start - minuteNow : -1;
             return (
               <Fragment key={key}>
               <div className={`prayerEntryRow${nextPrayer === key ? " isNext" : ""}${isNow ? " isNow" : ""}${current ? " isLogged" : ""}`}>
                 {nowSpan && (
                   <div className="prayerName">
-                    <strong>{prayerLabel(key, label, selectedDate)}<span className="prayerTag now">Now</span></strong>
+                    <strong>
+                      {prayerLabel(key, label, selectedDate)}<span className="prayerTag now">Now</span>
+                      {makruh && (
+                        <button
+                          type="button"
+                          className={showMakruhInfo ? "makruhInfoButton open" : "makruhInfoButton"}
+                          onClick={() => setShowMakruhInfo((open) => !open)}
+                          aria-expanded={showMakruhInfo}
+                          aria-controls="makruh-info"
+                          aria-label="Why is this a makruh time?"
+                          title="Why is this a makruh time?"
+                        >
+                          i
+                        </button>
+                      )}
+                    </strong>
                   </div>
                 )}
                 {nowSpan ? (
                   <TimeBar
-                    className="prayerNowBar"
+                    className={makruh ? "prayerNowBar isMakruh" : "prayerNowBar"}
                     progress={spanProgress(nowSpan, minuteNow)}
-                    label={`${prayerLabel(key, label, selectedDate)}, ${clock(nowSpan.start)} – ${clock(nowSpan.end)}, ${formatLeft(nowSpan.end - minuteNow)} left`}
+                    label={`${prayerLabel(key, label, selectedDate)}, ${clock(nowSpan.start)} – ${clock(nowSpan.end)}, ${formatLeft(nowSpan.end - minuteNow)} left${timeNow?.restricted ? ", makruh time" : ""}`}
                   >
                     <span className="timeBarRange">{clock(nowSpan.start)} – {clock(nowSpan.end)}</span>
-                    <b className="timeBarLeft">{formatLeft(nowSpan.end - minuteNow)} left</b>
+                    <b className="timeBarLeft">
+                      {formatLeft(nowSpan.end - minuteNow)} left
+                      {makruh && <span className="timeBarMakruh"> · makruh time</span>}
+                    </b>
                   </TimeBar>
-                ) : (
+                ) : null}
+                {nowSpan && makruh && showMakruhInfo && (
+                  <div className="makruhInfo" id="makruh-info" role="note">
+                    <strong>Makruh time: the sun is setting</strong>
+                    <p>
+                      Today&apos;s Asr is still valid until sunset ({clock(nowSpan.end)}), but delaying it into these last
+                      minutes without a reason is disliked (makruh). If you haven&apos;t prayed Asr yet, pray it now rather
+                      than miss it. Voluntary (nafl) prayers are not prayed at this time.
+                    </p>
+                  </div>
+                )}
+                {!nowSpan && (
                   <div className="prayerName">
                     <strong>
                       {prayerLabel(key, label, selectedDate)}

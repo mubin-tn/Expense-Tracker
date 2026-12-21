@@ -1448,3 +1448,16 @@ body:has(.modalBackdrop) .menuFab { display: none; }
 .quranReadTranslit span { font-style: normal; }
 .quranRead .quranTranslation { margin-top: 6px; color: #1f2937; }
 .quranDraftNote { margin: 10px 14px 0; padding: 8px 12px; border: 1px solid #f1d9a6; border-radius: 8px; background: #fffbeb; color: #8a5a00; font-size: 12.5px; line-height: 1.6; }
+.timeBarMakruh { font-weight: 700; opacity: .9; }
+
+/* Makruh minutes inside a prayer's time (Asr before sunset): yellow bar + ⓘ */
+.prayerNowBar.isMakruh { background: #fdf1c7; }
+.prayerNowBar.isMakruh .timeBarRange, .prayerNowBar.isMakruh .timeBarLeft { color: #6b4a00; }
+.prayerNowBar.isMakruh .timeBarFill { background: linear-gradient(90deg, #fcd34d, #f5b400); }
+.prayerNowBar.isMakruh .timeBarFill .timeBarRange, .prayerNowBar.isMakruh .timeBarFill .timeBarLeft { color: #3d2a00; }
+.prayerEntryRow.isNow:has(.isMakruh) { border-color: #e0a800; box-shadow: 0 0 0 2px rgba(245,180,0,.18); background: #fffdf5; }
+.makruhInfoButton { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 6px; padding: 0; border: 1.5px solid #c98a00; border-radius: 50%; background: #fff8e1; color: #8a5a00; font: italic 800 12px/1 Georgia, serif; cursor: pointer; }
+.makruhInfoButton.open, .makruhInfoButton:hover { background: #f5b400; border-color: #f5b400; color: #3d2a00; }
+.makruhInfo { padding: 9px 12px; border: 1px solid #f1d58a; border-radius: 8px; background: #fffbeb; color: #5c4300; font-size: 13px; line-height: 1.55; animation: menuFade .2s ease-out; }
+.makruhInfo strong { display: block; margin-bottom: 2px; color: #3d2a00; }
+.makruhInfo p { margin: 0; }

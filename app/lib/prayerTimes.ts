@@ -54,16 +54,26 @@ export type DayPlan = NonNullable<ReturnType<typeof dayPlan>>;
 /** Share of a span gone by at `now` (0–1). */
 export const spanProgress = (span: Span, now: number) => Math.min(1, Math.max(0, (now - span.start) / (span.end - span.start)));
 
-/** What is happening at `now`: a restricted time comes before the prayer window it overlaps. */
-export function nowIn(plan: DayPlan, now: number): { kind: "restricted"; key: RestrictedKey; span: Span } | { kind: "prayer"; key: PrayerKey; span: Span } | null {
-  const restricted = plan.restricted.find((item) => now >= item.start && now < item.end);
-  if (restricted) return { kind: "restricted", key: restricted.key, span: restricted };
+/**
+ * What time it is at `now`, as two separate answers: the prayer whose time it
+ * is, and any restricted time. They can overlap: the last minutes before
+ * sunset are still Asr time (that day's Asr is valid until sunset), but
+ * praying then without reason is disliked.
+ */
+export function nowIn(plan: DayPlan, now: number): {
+  prayer: { key: PrayerKey; span: Span } | null;
+  restricted: { key: RestrictedKey; span: Span } | null;
+} {
+  const hit = plan.restricted.find((item) => now >= item.start && now < item.end);
+  const restricted = hit ? { key: hit.key, span: { start: hit.start, end: hit.end } } : null;
   // Before Fajr it is still last night's Isha.
   const at = now < plan.windows.fajr.start ? now + DAY : now;
   for (const [key, span] of Object.entries(plan.windows) as [PrayerKey, Span][]) {
-    if (at >= span.start && at < span.end) return { kind: "prayer", key, span: at === now ? span : { start: span.start - DAY, end: span.end - DAY } };
+    if (at >= span.start && at < span.end) {
+      return { prayer: { key, span: at === now ? span : { start: span.start - DAY, end: span.end - DAY } }, restricted };
+    }
   }
-  return null;
+  return { prayer: null, restricted };
 }
 
 /** "1h 05m", "12m", "under a minute". */
