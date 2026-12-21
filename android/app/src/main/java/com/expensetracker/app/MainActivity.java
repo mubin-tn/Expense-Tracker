@@ -8,10 +8,14 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.LinearLayout;
 import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebBackForwardList;
+import android.webkit.WebHistoryItem;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -112,21 +116,51 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
             }
+
+            // Android may kill the page's renderer to free memory (or it crashes). The
+            // WebView is then dead and would stay blank: start the screen afresh.
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                String lastUrl = view.getUrl();
+                ViewGroup parent = (ViewGroup) view.getParent();
+                if (parent != null) parent.removeView(view);
+                view.destroy();
+                webView = null;
+                Intent restart = getIntent();
+                if (lastUrl != null && lastUrl.startsWith("http")) restart.putExtra(EXTRA_URL, lastUrl);
+                finish();
+                startActivity(restart);
+                overridePendingTransition(0, 0);
+                return true;
+            }
         });
 
-        if (savedInstanceState != null) webView.restoreState(savedInstanceState);
-        else webView.loadUrl(BuildConfig.START_URL);
+        // Coming back after Android closed the app: restoreState brings back the history
+        // but often not the page itself (a blank screen), so load the last page again.
+        String startUrl = getIntent().getStringExtra(EXTRA_URL);
+        if (startUrl == null || !startUrl.startsWith("http")) startUrl = BuildConfig.START_URL;
+        if (savedInstanceState != null) {
+            WebBackForwardList history = webView.restoreState(savedInstanceState);
+            WebHistoryItem current = history != null ? history.getCurrentItem() : null;
+            String restored = current != null ? current.getUrl() : null;
+            if (restored != null && restored.startsWith("http")) webView.loadUrl(restored);
+            else webView.loadUrl(startUrl);
+        } else {
+            webView.loadUrl(startUrl);
+        }
     }
+
+    private static final String EXTRA_URL = "com.expensetracker.app.URL";
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        webView.saveState(outState);
+        if (webView != null) webView.saveState(outState);
     }
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) webView.goBack();
+        if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
 
