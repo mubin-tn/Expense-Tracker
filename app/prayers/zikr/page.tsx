@@ -4,10 +4,11 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "re
 import Modal, { CloseOnBack, stopPropagation, useBodyScrollLock } from "../../components/Modal";
 import Spinner from "../../components/Spinner";
 import AdhkarReader from "./AdhkarReader";
-import { BookGlyph, CalendarGlyph, ChartGlyph, CheckGlyph, StatSummary, StatTile } from "../../components/StatTile";
+import MonthView from "./MonthView";
+import { BookGlyph } from "../../components/StatTile";
 import { getLocalDateString } from "../../lib/utils";
 import {
-  ADHKAR_ITEMS, ADHKAR_KEYS, adhkarComplete, lastDays, monthToDate, shiftDay, streak, sumDays, totalsByDay,
+  ADHKAR_ITEMS, ADHKAR_KEYS, adhkarComplete, lastDays, shiftDay, streak, sumDays, totalsByDay,
   type AdhkarDay, type AdhkarTime, type Dhikr, type DhikrCount,
 } from "../../lib/zikr";
 
@@ -26,8 +27,14 @@ type Prefs = { vibrate: boolean; autoNext: boolean };
 const adhkarNow = (hour: number): AdhkarTime | null => (hour >= 4 && hour < 12 ? "morning" : hour >= 15 && hour < 23 ? "evening" : null);
 const greeting = (hour: number) => (hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
 
-type View = "today" | "week" | "month";
-const VIEWS: [View, string][] = [["today", "Today"], ["week", "Last 7 days"], ["month", "This month"]];
+type View = "month" | "zikr" | "week";
+const VIEWS: [View, string][] = [["month", "Calendar"], ["week", "Last 7 days"], ["zikr", "Each zikr"]];
+const VIEW_KEY = "zikr.view";
+const VIEW_NOTES: Record<View, string> = {
+  month: "Darker days mean more zikr · tap a day for details",
+  zikr: "Totals, rounds and days for each zikr in the month",
+  week: "All zikr per day",
+};
 
 const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
 const longDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -46,7 +53,8 @@ export default function ZikrPage() {
   const [adhkar, setAdhkar] = useState<AdhkarDay[]>([]);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [activeId, setActiveId] = useState<number | null>(null);
-  const [view, setView] = useState<View>("week");
+  const [view, setViewState] = useState<View>("month");
+  const [month, setMonth] = useState(today.slice(0, 7));
   const [adhkarDate, setAdhkarDate] = useState(today);
   const [showManage, setShowManage] = useState(false);
   const [reader, setReader] = useState<{ time: AdhkarTime; order: number | null } | null>(null);
@@ -58,8 +66,10 @@ export default function ZikrPage() {
   const [hour, setHour] = useState(12);
   const [openAdhkar, setOpenAdhkar] = useState<AdhkarTime | null>(null);
 
-  // Remembered between visits: the open tab and the counter options.
+  // Remembered between visits: the open tab, the dashboard view and the counter options.
   useEffect(() => {
+    const savedView = localStorage.getItem(VIEW_KEY) as View | null;
+    if (savedView && VIEWS.some(([value]) => value === savedView)) setViewState(savedView);
     const saved = localStorage.getItem(TAB_KEY);
     if (saved === "counter" || saved === "adhkar" || saved === "progress") setTabState(saved);
     setPrefsState(readLocal(PREFS_KEY, { vibrate: true, autoNext: false }));
@@ -95,7 +105,24 @@ export default function ZikrPage() {
 
   const activeDhikrs = useMemo(() => dhikrs.filter((item) => !item.archived), [dhikrs]);
   const active = activeDhikrs.find((item) => item.id === activeId) ?? null;
+  /** The zikr `step` places from the active one, wrapping round (after the last comes the first again). */
+  const neighbour = (step: number) => {
+    if (!active || activeDhikrs.length < 2) return null;
+    const index = activeDhikrs.findIndex((item) => item.id === active.id);
+    return activeDhikrs[(index + step + activeDhikrs.length) % activeDhikrs.length];
+  };
   const countOf = (dhikrId: number, day: string) => counts.find((row) => row.dhikrId === dhikrId && row.date === day)?.count ?? 0;
+
+  // Keep the chosen chip in view (auto-next can move past the visible ones).
+  const chipsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    chipsRef.current?.querySelector<HTMLElement>(".zikrChip.active")?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [activeId]);
+
+  function setView(next: View) {
+    setViewState(next);
+    localStorage.setItem(VIEW_KEY, next);
+  }
 
   function choose(id: number) {
     setActiveId(id);
@@ -144,7 +171,9 @@ export default function ZikrPage() {
   function tap(delta: number) {
     if (!active) return;
     const before = countOf(active.id, today);
-    const after = Math.max(0, before + delta);
+    // A jump (+10) stops at the end of the current round: 91 → 100, 32 → 33, never past it.
+    const roundEnd = (Math.floor(before / active.target) + 1) * active.target;
+    const after = Math.max(0, Math.min(before + delta, delta > 1 ? roundEnd : Infinity));
     if (after === before) return;
     setCounts((current) => {
       const rest = current.filter((row) => !(row.dhikrId === active.id && row.date === today));
@@ -160,8 +189,8 @@ export default function ZikrPage() {
       setRoundFlash((value) => value + 1);
       // Tasbih after salah: 33 SubhanAllah → 33 Alhamdulillah → 34 Allahu Akbar.
       if (prefs.autoNext) {
-        const index = activeDhikrs.findIndex((item) => item.id === active.id);
-        const next = activeDhikrs[index + 1];
+        // After the last one, start round two from the first.
+        const next = neighbour(1);
         if (next) setTimeout(() => choose(next.id), 700);
       }
     } else if (delta > 0 && prefs.vibrate) {
@@ -198,9 +227,7 @@ export default function ZikrPage() {
   // ---- Dashboard numbers
   const totals = useMemo(() => totalsByDay(counts), [counts]);
   const week = useMemo(() => lastDays(today, 7), [today]);
-  const month = useMemo(() => monthToDate(today), [today]);
   const zikrStreak = useMemo(() => streak(new Set([...totals].filter(([, value]) => value > 0).map(([day]) => day)), today), [totals, today]);
-  const adhkarDone = (time: AdhkarTime) => month.filter((day) => adhkarComplete(adhkarFor(day)?.[time])).length;
   const adhkarStreak = useMemo(
     () => streak(new Set(adhkar.filter((row) => adhkarComplete(row.morning) && adhkarComplete(row.evening)).map((row) => row.date)), today),
     [adhkar, today]
@@ -221,12 +248,12 @@ export default function ZikrPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adhkarDate, hour]);
 
-  const viewDays = view === "week" ? week : view === "month" ? month : [today];
+  const viewDays = week;
   const perDhikr = useMemo(() => {
     const days = new Set(viewDays);
     return dhikrs
       .map((item) => ({ ...item, total: counts.filter((row) => row.dhikrId === item.id && days.has(row.date)).reduce((sum, row) => sum + row.count, 0) }))
-      .filter((item) => item.total > 0 || (!item.archived && view === "today"))
+      .filter((item) => item.total > 0)
       .sort((a, b) => b.total - a.total);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dhikrs, counts, view, today]);
@@ -239,6 +266,8 @@ export default function ZikrPage() {
   const inRound = active ? todayCount % active.target : 0;
   const ringFull = todayCount > 0 && inRound === 0;
   const ringShare = active ? (ringFull ? 1 : inRound / active.target) : 0;
+  // The jump button adds 10, or just what's left of the round when that's fewer.
+  const jump = active ? Math.min(10, active.target - inRound) : 10;
 
   if (loadState !== "ready") {
     return (
@@ -295,9 +324,10 @@ export default function ZikrPage() {
           <button type="button" className="zikrManageButton" onClick={() => setShowManage(true)}>Manage zikr</button>
         </div>
 
-        <div className="zikrChips" role="tablist" aria-label="Zikr">
+        <div className="zikrChips" role="tablist" aria-label="Zikr" ref={chipsRef}>
           {activeDhikrs.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={item.id === activeId} className={item.id === activeId ? "zikrChip active" : "zikrChip"} onClick={() => choose(item.id)}>
+              {item.id === activeId && <i aria-hidden="true">✓</i>}
               {item.name}
               <span>{number(countOf(item.id, today))}</span>
             </button>
@@ -307,6 +337,10 @@ export default function ZikrPage() {
 
         {active && (
           <div className="zikrCounter">
+            <div className="zikrNow" key={active.id}>
+              <small>Now reciting{activeDhikrs.length > 1 ? ` · ${activeDhikrs.findIndex((item) => item.id === active.id) + 1} of ${activeDhikrs.length}` : ""}</small>
+              <strong>{active.name}</strong>
+            </div>
             {active.arabic && <p className="zikrArabic quranArabic" dir="rtl">{active.arabic}</p>}
             <button type="button" className={`zikrTap${ringFull ? " full" : ""}`} onClick={() => tap(1)} aria-label={`Count ${active.name}. ${todayCount} today`}>
               <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -324,7 +358,7 @@ export default function ZikrPage() {
             </div>
             <div className="zikrCounterActions">
               <button type="button" className="secondaryButton" onClick={() => tap(-1)} disabled={!todayCount}>Undo −1</button>
-              <button type="button" className="secondaryButton" onClick={() => tap(10)}>+10</button>
+              <button type="button" className="secondaryButton" onClick={() => tap(jump)} title={jump < 10 ? `${jump} left to finish this round` : undefined}>+{jump}</button>
               <button type="button" className="zikrFocusButton" onClick={() => setFocus(true)}>⛶ Focus mode</button>
             </div>
             <div className="zikrOptions">
@@ -343,19 +377,11 @@ export default function ZikrPage() {
       {/* ---- Progress */}
       {tab === "progress" && (
       <>
-      <StatSummary title="Progress" chip={longDay(today)}>
-        <StatTile tone="teal" icon={<CheckGlyph />} label="Today" value={number(totals.get(today) ?? 0)} />
-        <StatTile tone="blue" icon={<CalendarGlyph />} label="Last 7 days" value={number(sumDays(totals, week))} />
-        <StatTile tone="indigo" icon={<CalendarGlyph />} label="This month" value={number(sumDays(totals, month))} />
-        <StatTile tone="amber" icon={<ChartGlyph />} label="Zikr streak" value={`${zikrStreak} ${zikrStreak === 1 ? "day" : "days"}`} />
-        <StatTile tone="pink" icon={<BookGlyph />} label="Morning adhkar" value={`${adhkarDone("morning")} / ${month.length} days`} />
-        <StatTile tone="net" icon={<BookGlyph />} label="Evening adhkar" value={`${adhkarDone("evening")} / ${month.length} days`} highlight />
-      </StatSummary>
       <section className="panel bsTablePanel zikrPanel">
         <div className="zikrHead">
           <div>
             <h2>Dashboard</h2>
-            <p>{view === "today" ? "Each zikr today against its round" : `All zikr per day · ${number(sumDays(totals, viewDays))} in total`}</p>
+            <p>{view === "week" ? `${VIEW_NOTES.week} · ${number(sumDays(totals, week))} in total` : VIEW_NOTES[view]}</p>
           </div>
           <div className="zikrViews" role="tablist" aria-label="Period">
             {VIEWS.map(([value, label]) => (
@@ -364,7 +390,11 @@ export default function ZikrPage() {
           </div>
         </div>
 
-        {view !== "today" && (
+        {view !== "week" && (
+          <MonthView mode={view === "month" ? "calendar" : "zikr"} month={month} onMonth={setMonth} today={today} earliest={shiftDay(today, -(HISTORY_DAYS - 1))} dhikrs={dhikrs} counts={counts} adhkar={adhkar} />
+        )}
+
+        {view === "week" && (
           <div className={`zikrBars ${view}`}>
             {viewDays.map((day) => {
               const value = totals.get(day) ?? 0;
@@ -372,24 +402,23 @@ export default function ZikrPage() {
                 <div key={day} className={`zikrBar${day === today ? " isToday" : ""}`} title={`${longDay(day)}: ${number(value)}`}>
                   <small className="zikrBarValue">{value ? number(value) : ""}</small>
                   <span style={{ height: `${(value / maxDay) * 100}%` }} />
-                  <small>{view === "week" ? shortDay(day) : Number(day.slice(8))}</small>
+                  <small>{shortDay(day)}</small>
                 </div>
               );
             })}
           </div>
         )}
 
-        <ul className="zikrTotals">
+        {view === "week" && <ul className="zikrTotals">
           {perDhikr.map((item) => (
             <li key={item.id}>
               <span className="zikrTotalName">{item.name}{item.archived && <em> (removed)</em>}</span>
-              <span className="zikrTotalBar"><span style={{ width: `${view === "today" ? Math.min(100, (item.total / item.target) * 100) : (item.total / maxDhikr) * 100}%` }} /></span>
+              <span className="zikrTotalBar"><span style={{ width: `${(item.total / maxDhikr) * 100}%` }} /></span>
               <strong>{number(item.total)}</strong>
-              {view === "today" && <small>{Math.floor(item.total / item.target)} × {item.target}</small>}
             </li>
           ))}
           {!perDhikr.length && <li className="zikrEmpty">Nothing counted in this period yet.</li>}
-        </ul>
+        </ul>}
       </section>
       </>
       )}
@@ -499,8 +528,8 @@ export default function ZikrPage() {
           dhikr={active}
           count={todayCount}
           flash={roundFlash}
-          prev={activeDhikrs[activeDhikrs.findIndex((item) => item.id === active.id) - 1] ?? null}
-          next={activeDhikrs[activeDhikrs.findIndex((item) => item.id === active.id) + 1] ?? null}
+          prev={neighbour(-1)}
+          next={neighbour(1)}
           autoNext={prefs.autoNext}
           onAutoNext={() => setPrefs({ autoNext: !prefs.autoNext })}
           onChoose={choose}

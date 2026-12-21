@@ -1281,3 +1281,163 @@ body:has(.mushafFocus) .quranSettingsFab { display: none; }
 /* The revealed page sits in the turning page's shadow, lightening as it clears. */
 .mushafDeck .mushafPage.isUnder { filter: brightness(.9); }
 @media (prefers-reduced-motion: reduce) { .mushafDeck .mushafPage.isCurrent { transition: none !important; } }
+
+/* Zikr: which one is being recited now */
+.zikrChip.active { box-shadow: 0 0 0 3px rgba(37,135,76,.22); }
+.zikrChip i { font-style: normal; font-size: 12px; margin-right: -2px; }
+.zikrNow { display: grid; gap: 2px; justify-items: center; text-align: center; margin-bottom: 4px; animation: zikrNowIn .25s ease-out; }
+.zikrNow small { color: #25874c; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.zikrNow strong { color: #1d2a3d; font-size: 18px; }
+@keyframes zikrNowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .zikrNow { animation: none; } }
+
+/* Zikr: month dashboard */
+.zikrMonth { display: grid; gap: 12px; padding: 14px 16px 16px; }
+.zikrMonthNav { display: grid; grid-template-columns: 38px 1fr 38px; align-items: center; gap: 8px; }
+.zikrMonthNav > button { width: 38px; height: 38px; border: 1px solid #ccd5e1; border-radius: 10px; background: white; color: #214f91; font-size: 22px; font-weight: 700; line-height: 1; }
+.zikrMonthNav > button:disabled { opacity: .3; cursor: default; }
+.zikrMonthTitle { display: grid; justify-items: center; gap: 1px; text-align: center; }
+.zikrMonthTitle strong { color: #172033; font-size: 17px; }
+.zikrMonthTitle span { display: inline-flex; align-items: center; gap: 6px; color: #526176; font-size: 13px; font-weight: 600; }
+.zikrMonthTitle em { padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-style: normal; font-weight: 800; }
+.zikrMonthTitle em.up { background: #e3f3e9; color: #1f7442; }
+.zikrMonthTitle em.down { background: #fdeee4; color: #b4400b; }
+.zikrMonthToday { justify-self: center; margin-top: -6px; padding: 4px 12px; border: 0; border-radius: 999px; background: #eef3fa; color: #214f91; font-size: 12px; font-weight: 700; }
+
+.zikrCal { display: grid; gap: 4px; }
+.zikrCalRow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.zikrCalHead span { text-align: center; color: #8490a2; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.zikrCalHead span.isFri { color: #25874c; }
+.zikrCalCell { position: relative; display: grid; place-items: center; aspect-ratio: 1 / .82; border: 0; border-radius: 9px; background: #f1f4f8; color: #34435a; font: inherit; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.zikrCalCell.isBlank { background: none; }
+.zikrCalCell i { position: absolute; left: 50%; bottom: 5px; display: flex; gap: 3px; transform: translateX(-50%); }
+.zikrCalCell i span, .zikrCalKey > span { width: 6px; height: 6px; border-radius: 50%; }
+.zikrMonth .am { background: #f59e0b; }
+.zikrMonth .pm { background: #4f46e5; }
+.zikrCalCell.heat1 { background: #d7eedf; }
+.zikrCalCell.heat2 { background: #a4d6b5; }
+.zikrCalCell.heat3 { background: #5fb27e; color: white; }
+.zikrCalCell.heat4 { background: #25874c; color: white; }
+.zikrCalCell.heat3 i span, .zikrCalCell.heat4 i span { box-shadow: 0 0 0 1.5px white; }
+.zikrCalCell.isToday { box-shadow: inset 0 0 0 2px #214f91; }
+.zikrCalCell.isPicked { box-shadow: 0 0 0 2px white, 0 0 0 4px #214f91; }
+.zikrCalCell.isFuture { background: none; color: #b5bfcc; cursor: default; }
+.zikrCalCell:not(:disabled):not(.isBlank):hover { filter: brightness(.95); }
+.zikrCalLegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; color: #6b778a; font-size: 12px; font-weight: 600; }
+.zikrCalKey { display: inline-flex; align-items: center; gap: 5px; }
+.zikrCalKey b { color: #172033; }
+
+.zikrDayCard { border: 1px solid #e6ebf2; border-radius: 10px; background: white; overflow: hidden; }
+.zikrDayCardHead { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: #f6f8fb; }
+.zikrDayCardHead strong { margin-right: auto; color: #172033; font-size: 14px; }
+.zikrDayCardHead b { min-width: 48px; text-align: right; color: #25874c; font-size: 15px; font-variant-numeric: tabular-nums; }
+.zikrDayTag { padding: 2px 8px; border-radius: 999px; background: #eef1f5; color: #8490a2; font-size: 12px; font-weight: 700; }
+.zikrDayTag.done { background: #e3f3e9; color: #1f7442; }
+.zikrDayCard ul { margin: 0; padding: 6px 12px 10px; list-style: none; display: grid; }
+.zikrDayCard li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 13px; }
+.zikrDayCard li + li { border-top: 1px dashed #e6ebf2; }
+.zikrDayCard li span { color: #26354d; font-weight: 600; }
+.zikrDayCard li strong { font-variant-numeric: tabular-nums; }
+.zikrDayCard .zikrEmpty { margin: 0; padding: 10px 12px 12px; }
+
+.zikrMonthEach h3 { margin: 4px 0 8px; color: #526176; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.zikrMonthTotals { padding: 0; }
+.zikrMonthTotals li:not(.zikrEmpty) { grid-template-columns: minmax(110px, 200px) 1fr 60px 76px; }
+
+@media (max-width: 700px) {
+  .zikrMonth { padding: 12px 10px 14px; }
+  .zikrCal, .zikrCalRow { gap: 3px; }
+  .zikrCalCell { border-radius: 7px; font-size: 12px; }
+  .zikrCalCell i { bottom: 3px; }
+  .zikrCalHead span { font-size: 9.5px; }
+  .zikrMonthTotals li:not(.zikrEmpty) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .zikrMonthTotals small { display: block; }
+}
+
+/* Zikr month: star on the best day */
+.zikrBestStar { color: #f5b400; font-style: normal; text-shadow: 0 1px 1px rgba(0,0,0,.15); }
+.zikrCalCell .zikrBestStar { position: absolute; top: 2px; right: 4px; font-size: 12px; line-height: 1; }
+.zikrCalCell.isBest { font-weight: 900; }
+
+/* Zikr: each zikr in the month */
+.zikrEach { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.zikrEach li:not(.zikrEmpty) { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid #e6ebf2; border-radius: 10px; background: white; }
+.zikrEachTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.zikrEachName { overflow: hidden; color: #172033; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.zikrEachName em { color: #8490a2; font-weight: 500; }
+.zikrEachTop strong { color: #25874c; font-size: 17px; font-variant-numeric: tabular-nums; }
+.zikrEachMeta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: #6b778a; font-size: 12px; }
+.zikrEachMeta b { color: #26354d; font-variant-numeric: tabular-nums; }
+
+/* ☰ menu once the page tabs have scrolled away */
+.menuFab { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 45; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #dbe3ee; border-radius: 14px; background: rgba(255,255,255,.95); color: #173d73; box-shadow: 0 6px 18px rgba(23,61,115,.18); backdrop-filter: blur(8px); animation: menuFabIn .2s ease-out; }
+.menuFab.open { background: #173d73; color: white; border-color: #173d73; }
+@keyframes menuFabIn { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+.menuSheetBackdrop { position: fixed; inset: 0; z-index: 43; background: rgba(15,23,42,.28); animation: menuFade .2s ease-out; }
+.menuSheet { position: fixed; top: max(64px, calc(env(safe-area-inset-top) + 52px)); right: 12px; z-index: 44; display: grid; gap: 4px; width: min(300px, calc(100vw - 24px)); max-height: calc(100vh - 80px); overflow-y: auto; padding: 8px; border: 1px solid #dbe3ee; border-radius: 14px; background: white; box-shadow: 0 18px 40px rgba(15,23,42,.22); transform-origin: top right; animation: menuSheetIn .18s ease-out; }
+@keyframes menuSheetIn { from { opacity: 0; transform: scale(.94) translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes menuFade { from { opacity: 0; } to { opacity: 1; } }
+.menuSheetGroup { border-radius: 10px; }
+.menuSheetLink, .menuSheetTitle { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: #26354d; text-align: left; font-size: 14px; font-weight: 700; }
+.menuSheetLink:hover { background: #f1f4f8; }
+.menuSheetGroup.active .menuSheetLink { background: #eef3fa; color: #214f91; box-shadow: inset 3px 0 #214f91; }
+.menuSheetTitle { padding-bottom: 4px; color: #6b778a; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
+.menuSheetGroup.active .menuSheetTitle { color: #214f91; }
+.menuSheetSubs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
+.menuSheetSubs button { padding: 6px 12px; border: 1px solid #d6dee9; border-radius: 999px; background: white; color: #34435a; font-size: 13px; font-weight: 700; }
+.menuSheetSubs button.active { border-color: #214f91; background: #214f91; color: white; }
+.menuSheetAdd { padding: 6px 4px 2px; border-top: 1px solid #eef1f5; }
+.menuSheetAdd .addTransactionButton { width: 100%; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .menuFab, .menuSheet, .menuSheetBackdrop { animation: none; } }
+body:has(.modalBackdrop) .menuFab { display: none; }
+
+/* Prayer tracker: time left in the current prayer, and restricted times between prayers */
+.prayerTag.now { margin-left: 6px; background: #25874c; color: white; }
+.prayerEntryRow.isNow { border-color: #25874c; box-shadow: 0 0 0 2px rgba(37,135,76,.12); background: #fbfefc; }
+.prayerName .prayerTimeLeft.next { color: #214f91; font-size: 11.5px; font-weight: 800; }
+
+.prayerRestricted { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; margin: -2px 0; padding: 6px 10px; border: 1px dashed #f1c9a6; border-radius: 8px; background: #fff8f1; color: #9a3412; font-size: 12.5px; }
+.prayerRestrictedIcon { font-size: 13px; }
+.prayerRestrictedText { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.prayerRestrictedText strong { font-weight: 800; }
+.prayerRestrictedText span { color: #b45309; font-variant-numeric: tabular-nums; }
+.prayerRestricted.isSoon { border-style: solid; }
+.prayerRestricted.isNow { border: 1px solid #dc2626; background: #fef2f2; color: #b91c1c; box-shadow: 0 0 0 2px rgba(220,38,38,.1); }
+.prayerRestricted.isPast { opacity: .55; }
+.prayerRestricted em { font-style: normal; font-weight: 800; white-space: nowrap; }
+
+/* Progress fill behind the current prayer's (or restricted time's) own text.
+   The text is laid twice: dark on the track, white on the fill. */
+.timeBar { position: relative; overflow: hidden; border-radius: 8px; }
+.timeBarContent { display: flex; align-items: center; gap: 10px; }
+.timeBarFill { position: absolute; inset: 0; transition: clip-path .6s ease; }
+.timeBarFill > .timeBarContent { position: absolute; inset: 0; }
+.timeBarLeft { margin-left: auto; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.prayerNowBar { grid-column: 1 / -1; background: #e3f3e9; border-radius: 6px; }
+.prayerNowBar .timeBarContent { padding: 3px 10px; font-size: 12.5px; line-height: 1.35; }
+.prayerNowBar .timeBarRange { color: #1f5c38; font-weight: 700; font-variant-numeric: tabular-nums; }
+.prayerNowBar .timeBarLeft { color: #14532d; }
+.prayerNowBar .timeBarFill { background: linear-gradient(90deg, #2f9a5a, #1d6f3e); }
+.prayerNowBar .timeBarFill .timeBarRange, .prayerNowBar .timeBarFill .timeBarLeft { color: white; }
+.prayerEntryRow.isNow { grid-template-columns: 1fr; row-gap: 6px; }
+
+.prayerRestricted.timeBar { display: block; padding: 0; border: 1px solid #dc2626; background: #fde4e1; box-shadow: 0 0 0 2px rgba(220,38,38,.1); }
+.prayerRestricted.timeBar .timeBarContent { padding: 4px 10px; color: #7f1d1d; }
+.prayerRestricted.timeBar .prayerRestrictedText span { color: #9f2a1a; }
+.prayerRestricted.timeBar .timeBarFill { background: linear-gradient(90deg, #e0583a, #b91c1c); }
+.prayerRestricted.timeBar .timeBarFill .timeBarContent, .prayerRestricted.timeBar .timeBarFill .prayerRestrictedText span { color: white; }
+@media (prefers-reduced-motion: reduce) { .timeBarFill { transition: none; } }
+
+/* Summary tiles on phones: never cut a number off. Labels may take two lines,
+   and the amount shrinks to the tile's width (works with large phone font sizes). */
+@media (max-width: 600px) {
+  .bsStat > div { flex: 1; container-type: inline-size; }
+  .bsStatLabel { display: -webkit-box; white-space: normal; line-height: 1.2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .bsStatValue { overflow: visible; text-overflow: clip; font-size: min(15px, 13.5cqi); letter-spacing: -.01em; }
+}
+@media (max-width: 420px) {
+  .bsStat { gap: 8px; padding: 10px; }
+  .bsStatIcon { width: 30px; height: 30px; border-radius: 8px; }
+  .bsStatIcon svg { width: 17px; height: 17px; }
+}

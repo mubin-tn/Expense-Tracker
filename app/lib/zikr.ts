@@ -98,3 +98,46 @@ export function totalsByDay(counts: DhikrCount[]) {
 
 /** Sum of the given days. */
 export const sumDays = (totals: Map<string, number>, days: string[]) => days.reduce((sum, day) => sum + (totals.get(day) ?? 0), 0);
+
+// ---- Month dashboard
+
+/** "2026-12" → every day of that month, in order. */
+export const monthDays = (month: string) => {
+  const [year, index] = month.split("-").map(Number);
+  const length = new Date(year, index, 0).getDate();
+  return Array.from({ length }, (_, day) => `${month}-${pad(day + 1)}`);
+};
+
+/** Moves a month ("YYYY-MM") by some months. */
+export const shiftMonth = (month: string, by: number) => {
+  const [year, index] = month.split("-").map(Number);
+  const date = new Date(year, index - 1 + by, 1);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+};
+
+/** Calendar rows for a month, weeks starting on Saturday; null pads the first and last week. */
+export function monthGrid(month: string): (string | null)[][] {
+  const days = monthDays(month);
+  const lead = (fromKey(days[0]).getDay() + 1) % 7; // Saturday = 0
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...days];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, row) => cells.slice(row * 7, row * 7 + 7));
+}
+
+/** Shade 0–4 for a day's total against the month's best day. */
+export const heatLevel = (value: number, max: number) => (value <= 0 || max <= 0 ? 0 : Math.min(4, Math.ceil((value / max) * 4)));
+
+/** Totals for the days of a month up to `today` (days after it don't count yet). */
+export function monthStats(totals: Map<string, number>, days: string[], today: string) {
+  const counted = days.filter((day) => day <= today);
+  let best: { day: string; value: number } | null = null;
+  let total = 0;
+  let active = 0;
+  for (const day of counted) {
+    const value = totals.get(day) ?? 0;
+    total += value;
+    if (value > 0) active += 1;
+    if (value > 0 && (!best || value > best.value)) best = { day, value };
+  }
+  return { total, active, elapsed: counted.length, average: counted.length ? Math.round(total / counted.length) : 0, best };
+}

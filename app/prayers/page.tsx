@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import Modal, { stopPropagation } from "../components/Modal";
 import Pagination, { usePagedRows } from "../components/Pagination";
 import type { KahfStatus, PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus, RecitationKey } from "../lib/types";
 import { getLocalDateString, PAGE_SIZES } from "../lib/utils";
+import { clock, dayPlan, formatLeft, nowIn, spanProgress, type Restricted } from "../lib/prayerTimes";
 import { EditIcon, HistoryIcon } from "../components/Icons";
 import { BookGlyph, CalendarGlyph, ChartGlyph, CrossGlyph, MosqueGlyph, PeopleGlyph, StatSummary, StatTile } from "../components/StatTile";
 
@@ -139,6 +140,29 @@ const formatPrayerTime = (time: string) => {
     .format(new Date(2000, 0, 1, hour, minute));
 };
 
+/**
+ * A progress fill behind some content (the prayer's name, times and time
+ * left). The content is laid twice: dark over the empty part, white over the
+ * fill (clipped to it), so it reads clearly on both sides of the edge.
+ */
+function TimeBar({ progress, label, tone = "prayer", className = "", children }: {
+  progress: number;
+  label: string;
+  tone?: "prayer" | "restricted";
+  className?: string;
+  children: ReactNode;
+}) {
+  const percent = Math.round(progress * 1000) / 10;
+  return (
+    <div className={`timeBar ${tone} ${className}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)} aria-label={label}>
+      <div className="timeBarContent">{children}</div>
+      <div className="timeBarFill" style={{ clipPath: `inset(0 ${100 - percent}% 0 0)` }} aria-hidden="true">
+        <div className="timeBarContent">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 export default function PrayersPage() {
   const [selectedDate, setSelectedDate] = useState(getLocalDateString());
   const [prayerTimes, setPrayerTimes] = useState<Record<string, string> | null>(null);
@@ -171,7 +195,7 @@ export default function PrayersPage() {
         const timings = data?.data?.timings as Record<string, string> | undefined;
         if (!timings) throw new Error("Prayer times unavailable");
         setPrayerTimes(Object.fromEntries(
-          ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha", "Sunrise"].map((name) => [name, timings[name]?.split(" ")[0] ?? ""])
+          ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha", "Sunrise", "Sunset"].map((name) => [name, timings[name]?.split(" ")[0] ?? ""])
         ));
       })
       .catch(() => setPrayerTimes(null));
@@ -248,17 +272,71 @@ export default function PrayersPage() {
     return Array.from({ length: 7 }, (_, index) => shiftDate(last, index - 6));
   }, [selectedDate, today]);
 
+  // The clock, in minutes after midnight, for the countdowns (today only).
+  const [minuteNow, setMinuteNow] = useState(() => {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  });
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      setMinuteNow(now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60);
+    };
+    tick();
+    const timer = setInterval(tick, 15000);
+    return () => clearInterval(timer);
+  }, []);
+  const plan = useMemo(() => (prayerTimes ? dayPlan(prayerTimes) : null), [prayerTimes]);
+  const isToday = selectedDate === today;
+  /** The prayer window or restricted time we're in now (today only). */
+  const timeNow = isToday && plan ? nowIn(plan, minuteNow) : null;
+
   // The next prayer today, highlighted.
   const nextPrayer = useMemo(() => {
     if (selectedDate !== today || !prayerTimes) return null;
-    const now = new Date();
-    const minutesNow = now.getHours() * 60 + now.getMinutes();
     const next = prayers.find(([, label]) => {
       const [hour, minute] = (prayerTimes[label] ?? "").split(":").map(Number);
-      return hour * 60 + minute > minutesNow;
+      return hour * 60 + minute > minuteNow;
     });
     return next?.[0] ?? null;
-  }, [selectedDate, today, prayerTimes]);
+  }, [selectedDate, today, prayerTimes, minuteNow]);
+
+  /** A restricted time, slotted between the prayers it falls between. */
+  const restrictedRow = (item: Restricted) => {
+    const active = timeNow?.kind === "restricted" && timeNow.key === item.key;
+    const startsIn = isToday ? item.start - minuteNow : -1;
+    const soon = !active && startsIn > 0 && startsIn <= 60;
+    const past = isToday && minuteNow >= item.end;
+    const body = (
+      <>
+        <span className="prayerRestrictedIcon" aria-hidden="true">⛔</span>
+        <div className="prayerRestrictedText">
+          <strong>{item.label} · no salah</strong>
+          <span>{clock(item.start)} – {clock(item.end)}</span>
+        </div>
+        {active && <b className="timeBarLeft">{formatLeft(item.end - minuteNow)} left</b>}
+        {soon && <em>in {formatLeft(startsIn)}</em>}
+      </>
+    );
+    if (active) {
+      return (
+        <TimeBar
+          key={item.key}
+          tone="restricted"
+          className="prayerRestricted isNow"
+          progress={spanProgress(item, minuteNow)}
+          label={`${item.label}, no salah, ${clock(item.start)} – ${clock(item.end)}, ${formatLeft(item.end - minuteNow)} left`}
+        >
+          {body}
+        </TimeBar>
+      );
+    }
+    return (
+      <div key={item.key} className={`prayerRestricted${soon ? " isSoon" : ""}${past ? " isPast" : ""}`} role="note">
+        {body}
+      </div>
+    );
+  };
 
   // History popup: quick filters over the period's days.
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>("all");
@@ -364,15 +442,39 @@ export default function PrayersPage() {
         <div className="prayerEntryGrid">
           {prayers.map(([key, label]) => {
             const current = selectedRecord?.[key] ?? "";
+            const span = plan?.windows[key];
+            const isNow = timeNow?.kind === "prayer" && timeNow.key === key;
+            const nowSpan = isNow ? timeNow.span : null;
+            const startsIn = isToday && span ? span.start - minuteNow : -1;
             return (
-              <div className={`prayerEntryRow${nextPrayer === key ? " isNext" : ""}${current ? " isLogged" : ""}`} key={key}>
-                <div className="prayerName">
-                  <strong>
-                    {prayerLabel(key, label, selectedDate)}
-                    {nextPrayer === key && <span className="prayerTag next">Next</span>}
-                  </strong>
-                  <span>{prayerTimes?.[label] ? formatPrayerTime(prayerTimes[label]) : "…"}</span>
-                </div>
+              <Fragment key={key}>
+              <div className={`prayerEntryRow${nextPrayer === key ? " isNext" : ""}${isNow ? " isNow" : ""}${current ? " isLogged" : ""}`}>
+                {nowSpan && (
+                  <div className="prayerName">
+                    <strong>{prayerLabel(key, label, selectedDate)}<span className="prayerTag now">Now</span></strong>
+                  </div>
+                )}
+                {nowSpan ? (
+                  <TimeBar
+                    className="prayerNowBar"
+                    progress={spanProgress(nowSpan, minuteNow)}
+                    label={`${prayerLabel(key, label, selectedDate)}, ${clock(nowSpan.start)} – ${clock(nowSpan.end)}, ${formatLeft(nowSpan.end - minuteNow)} left`}
+                  >
+                    <span className="timeBarRange">{clock(nowSpan.start)} – {clock(nowSpan.end)}</span>
+                    <b className="timeBarLeft">{formatLeft(nowSpan.end - minuteNow)} left</b>
+                  </TimeBar>
+                ) : (
+                  <div className="prayerName">
+                    <strong>
+                      {prayerLabel(key, label, selectedDate)}
+                      {nextPrayer === key && <span className="prayerTag next">Next</span>}
+                    </strong>
+                    <span>
+                      {span ? `${clock(span.start)} – ${clock(span.end)}` : prayerTimes?.[label] ? formatPrayerTime(prayerTimes[label]) : "…"}
+                    </span>
+                    {nextPrayer === key && startsIn > 0 && <small className="prayerTimeLeft next">starts in {formatLeft(startsIn)}</small>}
+                  </div>
+                )}
                 <div className="prayerOptions" role="radiogroup" aria-label={prayerLabel(key, label, selectedDate)}>
                   {statusOptions.map(([status, text, className]) => (
                     <button
@@ -390,6 +492,8 @@ export default function PrayersPage() {
                   ))}
                 </div>
               </div>
+              {plan?.restricted.filter((item) => item.after === key).map(restrictedRow)}
+              </Fragment>
             );
           })}
           <div className="prayerEntryRow reciteRow">

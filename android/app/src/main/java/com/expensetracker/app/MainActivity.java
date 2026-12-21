@@ -70,11 +70,16 @@ public class MainActivity extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
 
+        // Lets chrome://inspect on a computer look inside the app (debug builds only).
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);   // localStorage (Quran settings, cached data)
         settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        // Follow the phone's font size, but not so far that pages lose their layout.
+        settings.setTextZoom(Math.min(settings.getTextZoom(), 115));
 
         // Keep the sign-in cookie between launches.
         CookieManager.getInstance().setAcceptCookie(true);

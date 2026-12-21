@@ -1,9 +1,10 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import DataProvider, { useData } from "./DataProvider";
+import { CloseOnBack } from "./Modal";
 import { LogoutIcon, MoonIcon } from "./Icons";
 
 const tabs = [
@@ -14,6 +15,14 @@ const tabs = [
   { href: "/prayers", label: "Prayers" },
   { href: "/quran", label: "Quran" },
 ];
+
+/** Sub-pages listed under their section in the ☰ menu. */
+const subPages: Record<string, string> = {
+  "/prayers": "Prayer tracker",
+  "/prayers/zikr": "Zikr",
+  "/quran/hifz": "হিফজুল কুরআন",
+  "/quran/word-by-word": "শব্দে শব্দে",
+};
 
 /** A tab stays active on its sub-pages, e.g. /quran/hifz for /quran. */
 const isActive = (pathname: string, href: string) =>
@@ -67,8 +76,38 @@ function Shell({ children }: { children: ReactNode }) {
     loadNextPrayer().then(setPrayerStatus);
   }, []);
 
+  // Once the page tabs scroll out of view, a ☰ button stays in the corner;
+  // it opens the whole menu over the page, so you keep your place.
+  const tabsRef = useRef<HTMLElement>(null);
+  const [tabsGone, setTabsGone] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    const tabsEl = tabsRef.current;
+    if (!tabsEl) return;
+    const observer = new IntersectionObserver(([entry]) => setTabsGone(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    observer.observe(tabsEl);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    if (!tabsGone) setMenuOpen(false);
+  }, [tabsGone]);
+
   // Prayer and Quran pages have nothing to do with money.
   const hideAddButton = ["/prayers", "/quran"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
+
+  const addButton = (
+    <button className="primary addTransactionButton" onClick={() => { setMenuOpen(false); openAdd(); }} aria-label="Add transaction" title="Add transaction">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M6 3h9l4 4v6" />
+        <path d="M15 3v4h4" />
+        <path d="M6 3v18h8" />
+        <path d="M9 9h4M9 13h5M9 17h3" />
+        <path d="M19 16v6M16 19h6" />
+      </svg>
+      <span>Add transaction</span>
+    </button>
+  );
 
   return (
     <main className="dashboard">
@@ -92,23 +131,12 @@ function Shell({ children }: { children: ReactNode }) {
           )}
           <div className="accountActions">
             <UserMenu />
-            {!hideAddButton && (
-              <button className="primary addTransactionButton" onClick={() => openAdd()} aria-label="Add transaction" title="Add transaction">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M6 3h9l4 4v6" />
-                  <path d="M15 3v4h4" />
-                  <path d="M6 3v18h8" />
-                  <path d="M9 9h4M9 13h5M9 17h3" />
-                  <path d="M19 16v6M16 19h6" />
-                </svg>
-                <span>Add transaction</span>
-              </button>
-            )}
+            {!hideAddButton && addButton}
           </div>
         </div>
       </header>
 
-      <nav className="pageTabs" aria-label="Dashboard pages">
+      <nav className="pageTabs" aria-label="Dashboard pages" ref={tabsRef}>
         <div className="tabList">
           {tabs.map((tab) => (
             <button
@@ -123,12 +151,55 @@ function Shell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
+      {tabsGone && (
+        <button
+          type="button"
+          className={menuOpen ? "menuFab open" : "menuFab"}
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+            {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
+      )}
+
+      {menuOpen && (
+        <>
+          <CloseOnBack onClose={() => setMenuOpen(false)} />
+          <div className="menuSheetBackdrop" onClick={() => setMenuOpen(false)} />
+          <nav className="menuSheet" aria-label="Menu">
+            {tabs.map((tab) => {
+              const subs = Object.entries(subPages).filter(([href]) => href.startsWith(`${tab.href}/`) || (href === tab.href && tab.href !== "/"));
+              const active = isActive(pathname, tab.href);
+              return (
+                <div key={tab.href} className={active ? "menuSheetGroup active" : "menuSheetGroup"}>
+                  {subs.length ? (
+                    <>
+                      <span className="menuSheetTitle">{tab.label}</span>
+                      <div className="menuSheetSubs">
+                        {subs.map(([href, label]) => (
+                          <button key={href} type="button" className={pathname === href ? "active" : ""} onClick={() => router.push(href)}>{label}</button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <button type="button" className="menuSheetLink" onClick={() => router.push(tab.href)}>{tab.label}</button>
+                  )}
+                </div>
+              );
+            })}
+            {!hideAddButton && <div className="menuSheetAdd">{addButton}</div>}
+          </nav>
+        </>
+      )}
+
       {children}
     </main>
   );
 }
 
-/** Signed-in user's name and a Log out button. */
 function UserMenu() {
   const { data: session } = authClient.useSession();
   const [busy, setBusy] = useState(false);

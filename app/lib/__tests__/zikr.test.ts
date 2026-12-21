@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { ADHKAR_ITEMS, ADHKAR_KEYS, adhkarComplete, forTime, type AdhkarEntry, lastDays, monthToDate, shiftDay, streak, sumDays, totalsByDay } from "../zikr";
+import { ADHKAR_ITEMS, ADHKAR_KEYS, adhkarComplete, forTime, type AdhkarEntry, heatLevel, lastDays, monthDays, monthGrid, monthStats, monthToDate, shiftDay, shiftMonth, streak, sumDays, totalsByDay } from "../zikr";
 
 describe("days", () => {
   it("shifts across months and years", () => {
@@ -75,5 +75,39 @@ describe("adhkar text", () => {
     const evening = entries.filter((entry) => forTime(entry, "evening")).length;
     expect(morning + evening).toBeGreaterThan(entries.length);
     expect(entries.every((entry) => entry.count >= 1 && entry.translation)).toBe(true);
+  });
+});
+
+describe("month dashboard", () => {
+  it("lists a month's days, leap years included", () => {
+    expect(monthDays("2026-12")).toHaveLength(31);
+    expect(monthDays("2028-02").at(-1)).toBe("2028-02-29");
+    expect(monthDays("2026-02").at(-1)).toBe("2026-02-28");
+  });
+
+  it("moves between months across years", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+  });
+
+  it("lays a month out in Saturday-first weeks", () => {
+    // 1 December 2026 is a Tuesday: Sat, Sun, Mon come before it.
+    const grid = monthGrid("2026-12");
+    expect(grid[0]).toEqual([null, null, null, "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]);
+    expect(grid.every((week) => week.length === 7)).toBe(true);
+    expect(grid.flat().filter(Boolean)).toHaveLength(31);
+  });
+
+  it("shades days against the best one", () => {
+    expect(heatLevel(0, 100)).toBe(0);
+    expect(heatLevel(1, 100)).toBe(1);
+    expect(heatLevel(60, 100)).toBe(3);
+    expect(heatLevel(100, 100)).toBe(4);
+  });
+
+  it("sums the month so far", () => {
+    const totals = new Map([["2026-12-01", 100], ["2026-12-03", 300], ["2026-12-20", 50]]);
+    const stats = monthStats(totals, monthDays("2026-12"), "2026-12-04");
+    expect(stats).toEqual({ total: 400, active: 2, elapsed: 4, average: 100, best: { day: "2026-12-03", value: 300 } });
   });
 });
