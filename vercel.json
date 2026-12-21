@@ -1,5 +1,8 @@
 {
   "framework": "nextjs",
+  "regions": [
+    "hnd1"
+  ],
   "buildCommand": "npm run vercel-build",
   "installCommand": "npm ci",
   "crons": [
