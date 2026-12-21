@@ -3,8 +3,12 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // The app's connection. On Vercel: Supabase's transaction pooler (port 6543,
+  // ?pgbouncer=true&connection_limit=1), which serverless functions share.
+  url       = env("DATABASE_URL")
+  // Migrations need a session connection: Supabase's session pooler (port 5432).
+  directUrl = env("DIRECT_URL")
 }
 
 model Expense {
