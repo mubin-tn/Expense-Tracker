@@ -1,1 +1,6 @@
 android
+# Local env files hold local secrets and the local database URL; Vercel has its own
+# environment variables (Settings → Environment Variables).
+.env
+.env.*
+!.env.example
