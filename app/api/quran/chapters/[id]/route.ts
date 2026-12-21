@@ -22,6 +22,7 @@ type ApiVerse = {
   verse_number: number;
   text_indopak_nastaleeq?: string;
   text_qpc_hafs?: string;
+  text_uthmani?: string;
   words: ApiWord[];
   translations?: { text: string }[];
 };
@@ -55,12 +56,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       // Content Sync's quran_core has no Uthmani word text; add it from the API (cached live read).
       try {
         const live = await quranGet<ApiResponse>(`/verses/by_chapter/${chapter}`, {
-          words: "true", word_fields: "text_qpc_hafs", fields: "text_qpc_hafs", ...paging,
+          words: "true", word_fields: "text_qpc_hafs", fields: "text_qpc_hafs,text_uthmani", ...paging,
         });
         const byKey = new Map(live.verses.map((v) => [v.verse_key, v]));
         for (const verse of body.verses) {
           const match = byKey.get(verse.key);
           verse.uthmani = match?.text_qpc_hafs ?? "";
+          verse.plain = match?.text_uthmani ?? "";
           verse.words.forEach((word, index) => {
             word.uthmani = match?.words[index]?.text_qpc_hafs ?? "";
           });
@@ -76,7 +78,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       language: "bn", // word-by-word meanings in Bangla
       words: "true",
       word_fields: "text_indopak_nastaleeq,text_indopak,text_qpc_hafs",
-      fields: "text_indopak_nastaleeq,text_qpc_hafs",
+      fields: "text_indopak_nastaleeq,text_qpc_hafs,text_uthmani",
       translations: String(translation),
       ...paging,
     });
@@ -87,6 +89,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         number: verse.verse_number,
         arabic: verse.text_indopak_nastaleeq ?? "",
         uthmani: verse.text_qpc_hafs ?? "",
+        plain: verse.text_uthmani ?? "",
         translation: stripHtml(verse.translations?.[0]?.text ?? ""),
         words: verse.words.map((word) => ({
           id: word.id,

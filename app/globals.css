@@ -1441,3 +1441,10 @@ body:has(.modalBackdrop) .menuFab { display: none; }
   .bsStatIcon { width: 30px; height: 30px; border-radius: 8px; }
   .bsStatIcon svg { width: 17px; height: 17px; }
 }
+
+/* আল কুরআন: ayah cards with pronunciation and meaning */
+.quranRead .quranVerseText { margin-bottom: 4px; }
+.quranReadTranslit { margin: 8px 0 0; color: #4b5565; font-size: 15px; font-style: italic; line-height: 1.7; }
+.quranReadTranslit span { font-style: normal; }
+.quranRead .quranTranslation { margin-top: 6px; color: #1f2937; }
+.quranDraftNote { margin: 10px 14px 0; padding: 8px 12px; border: 1px solid #f1d9a6; border-radius: 8px; background: #fffbeb; color: #8a5a00; font-size: 12.5px; line-height: 1.6; }

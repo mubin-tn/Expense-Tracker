@@ -25,6 +25,8 @@ export type QuranVerse = {
   number: number;
   arabic: string;
   uthmani: string;
+  /** Plain Uthmani (Hafs) text, which the Bangla pronunciation is worked out from. */
+  plain?: string;
   translation: string;
   words: QuranWord[];
 };

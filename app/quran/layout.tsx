@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import QuranProvider from "./QuranProvider";
 
 const subTabs = [
+  { href: "/quran/read", label: "আল কুরআন" },
   { href: "/quran/hifz", label: "হিফজুল কুরআন" },
   { href: "/quran/word-by-word", label: "শব্দে শব্দে" },
 ];

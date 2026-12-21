@@ -20,6 +20,7 @@ const tabs = [
 const subPages: Record<string, string> = {
   "/prayers": "Prayer tracker",
   "/prayers/zikr": "Zikr",
+  "/quran/read": "আল কুরআন",
   "/quran/hifz": "হিফজুল কুরআন",
   "/quran/word-by-word": "শব্দে শব্দে",
 };

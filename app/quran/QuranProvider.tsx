@@ -17,6 +17,13 @@ export type QuranSettings = {
   wordFontSize: number;
   wordScript: QuranScript;
   wordBold: boolean;
+  // আল কুরআন (ayah by ayah)
+  readFontSize: number;
+  readScript: QuranScript;
+  readBold: boolean;
+  /** Draft Bangla pronunciation, off until turned on. */
+  readShowTranslit: boolean;
+  readShowTranslation: boolean;
   // হিফজ
   hifzFontSize: number;
   hifzHide: boolean;
@@ -37,6 +44,11 @@ const defaultSettings: QuranSettings = {
   wordFontSize: 30,
   wordScript: "indopak",
   wordBold: false,
+  readFontSize: 30,
+  readScript: "indopak",
+  readBold: false,
+  readShowTranslit: false,
+  readShowTranslation: true,
   hifzFontSize: 30,
   hifzHide: false,
   hifzMushaf: 1,

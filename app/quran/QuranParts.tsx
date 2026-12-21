@@ -148,8 +148,30 @@ export function HeroSurahNav() {
 /** Loading state, "more ayahs", "next surah" and error retry. */
 export function VersesFooter() {
   const { chapter, settings, update, verses, nextPage, loading, error, loadVerses } = useQuran();
+  // The next 20 ayahs load on their own as the end comes into view (a screen early);
+  // the button stays as a fallback, and an error waits for Retry.
+  const footerRef = useRef<HTMLDivElement>(null);
+  const latest = useRef({ nextPage, loading, error, loadVerses });
+  latest.current = { nextPage, loading, error, loadVerses };
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      const { nextPage: page, loading: busy, error: failed, loadVerses: load } = latest.current;
+      if (entry.isIntersecting && page && !busy && !failed) load(page);
+    }, { rootMargin: "0px 0px 1200px 0px" });
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+  // A short surah page may still leave the footer in view after loading: check again.
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer || loading || error || !nextPage) return;
+    if (footer.getBoundingClientRect().top < window.innerHeight + 1200) loadVerses(nextPage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, nextPage]);
   return (
-    <div className="quranFooter">
+    <div className="quranFooter" ref={footerRef}>
       {error && <p className="quranError">{error} <button type="button" className="secondaryButton" onClick={() => loadVerses(nextPage ?? 1)}>Retry</button></p>}
       {loading && <p>লোড হচ্ছে…</p>}
       {!loading && !error && nextPage && (
