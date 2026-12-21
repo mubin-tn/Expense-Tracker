@@ -1,11 +1,15 @@
 "use client";
 
-import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import TimeBar from "./TimeBar";
+import FastingCard from "./FastingCard";
+import { DEFAULT_HIJRI_OFFSET, useHijriCalendar } from "./useHijriCalendar";
+import { FAST_LABELS, fastInfo, hijriLabel } from "../lib/fasting";
 import Modal, { stopPropagation } from "../components/Modal";
 import Pagination, { usePagedRows } from "../components/Pagination";
 import type { KahfStatus, PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus, RecitationKey } from "../lib/types";
 import { getLocalDateString, PAGE_SIZES } from "../lib/utils";
-import { clock, dayPlan, formatLeft, nowIn, spanProgress, type Restricted } from "../lib/prayerTimes";
+import { clock, dayPlan, formatLeft, nowIn, spanProgress, toMinutes, type Restricted } from "../lib/prayerTimes";
 import { EditIcon, HistoryIcon } from "../components/Icons";
 import { BookGlyph, CalendarGlyph, ChartGlyph, CrossGlyph, MosqueGlyph, PeopleGlyph, StatSummary, StatTile } from "../components/StatTile";
 
@@ -124,6 +128,9 @@ const historyTests: Record<HistoryFilter, (record: PrayerRecord) => boolean> = {
 };
 
 /** "Friday, 18 December 2026" */
+/** "Mon, 21 Dec": the phone header (the date box below shows the year). */
+const shortDate = (day: string) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const longDate = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -139,29 +146,6 @@ const formatPrayerTime = (time: string) => {
   return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" })
     .format(new Date(2000, 0, 1, hour, minute));
 };
-
-/**
- * A progress fill behind some content (the prayer's name, times and time
- * left). The content is laid twice: dark over the empty part, white over the
- * fill (clipped to it), so it reads clearly on both sides of the edge.
- */
-function TimeBar({ progress, label, tone = "prayer", className = "", children }: {
-  progress: number;
-  label: string;
-  tone?: "prayer" | "restricted";
-  className?: string;
-  children: ReactNode;
-}) {
-  const percent = Math.round(progress * 1000) / 10;
-  return (
-    <div className={`timeBar ${tone} ${className}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)} aria-label={label}>
-      <div className="timeBarContent">{children}</div>
-      <div className="timeBarFill" style={{ clipPath: `inset(0 ${100 - percent}% 0 0)` }} aria-hidden="true">
-        <div className="timeBarContent">{children}</div>
-      </div>
-    </div>
-  );
-}
 
 export default function PrayersPage() {
   const [selectedDate, setSelectedDate] = useState(getLocalDateString());
@@ -292,6 +276,45 @@ export default function PrayersPage() {
   const timeNow = isToday && plan ? nowIn(plan, minuteNow) : null;
   const [showMakruhInfo, setShowMakruhInfo] = useState(false);
 
+  // Bangladesh Hijri dates and sunnah fasts, for today, the selected day and the week strip.
+  const hijriDays = useMemo(() => [today, selectedDate, ...weekDays], [today, selectedDate, weekDays]);
+  const hijri = useHijriCalendar(hijriDays);
+  const selectedHijri = hijri.byDate.get(selectedDate);
+  const selectedFast = selectedHijri ? fastInfo(selectedHijri) : null;
+  // The date line (date, tags, Hijri date) as big as fits on one line: shrink step by step from full size.
+  const dayLineRef = useRef<HTMLDivElement>(null);
+  const dayLineText = `${selectedDate}|${selectedHijri ? hijriLabel(selectedHijri.hijri) : ""}|${hijri.offset}`;
+  useLayoutEffect(() => {
+    const line = dayLineRef.current;
+    if (!line) return;
+    const fit = () => {
+      let scale = 1;
+      line.style.setProperty("--dayFit", "1");
+      while (line.scrollWidth > line.clientWidth + 1 && scale > 0.6) {
+        scale = Math.round((scale - 0.04) * 100) / 100;
+        line.style.setProperty("--dayFit", String(scale));
+      }
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    const observer = new ResizeObserver(fit);
+    observer.observe(line);
+    return () => observer.disconnect();
+  }, [dayLineText]);
+  /** Time left for the selected day's fast: to the end of suhoor, then to iftar. */
+  const fastLeft = (() => {
+    if (!selectedHijri || !selectedFast || selectedFast.forbidden || (!selectedFast.kinds.length && !selectedFast.ramadan)) return null;
+    const ahead = Math.round((new Date(`${selectedDate}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
+    if (ahead < 0) return null;
+    const fajr = ahead * 1440 + toMinutes(selectedHijri.fajr);
+    const maghrib = ahead * 1440 + toMinutes(selectedHijri.maghrib);
+    const left = (minutes: number) =>
+      minutes >= 1440 ? `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h` : formatLeft(minutes);
+    if (minuteNow < fajr) return { text: `Suhoor ends in ${left(fajr - minuteNow)}`, done: false };
+    if (minuteNow < maghrib) return { text: `${left(maghrib - minuteNow)} to iftar`, done: false };
+    return { text: "Fast complete ✓", done: true };
+  })();
+
   // The next prayer today, highlighted.
   const nextPrayer = useMemo(() => {
     if (selectedDate !== today || !prayerTimes) return null;
@@ -375,14 +398,37 @@ export default function PrayersPage() {
         <StatTile tone="net" icon={<ChartGlyph />} label="Prayed on time" value={stats.rate === null ? "–" : `${stats.rate}%`} highlight negative={stats.rate !== null && stats.rate < 50} />
       </StatSummary>
 
+      <FastingCard byDate={hijri.byDate} failed={hijri.failed} />
+
       <section className="panel bsTablePanel prayerPanel">
         <div className="prayerDayHead">
           <div className="prayerDayTitle">
-            <h2>
-              {longDate(selectedDate)}
-              {selectedDate === today && <span className="prayerTag today">Today</span>}
-              {isFriday(selectedDate) && <span className="prayerTag friday">Jummah day</span>}
-            </h2>
+            <div className="prayerDayLine" ref={dayLineRef}>
+              <h2>
+                <span className="dateLong">{longDate(selectedDate)}</span>
+                <span className="dateShort">{shortDate(selectedDate)}</span>
+                {selectedDate === today && <span className="prayerTag today">Today</span>}
+                {isFriday(selectedDate) && <span className="prayerTag friday">Jummah</span>}
+              </h2>
+              {selectedHijri && (
+                <div className="prayerHijri">
+                  <span title="Hijri date in Bangladesh">☾ {hijriLabel(selectedHijri.hijri)}</span>
+                  <span className="prayerHijriAdjust" role="group" aria-label="Adjust Hijri date">
+                    <button type="button" onClick={() => hijri.setOffset(hijri.offset - 1)} disabled={hijri.offset <= -2} aria-label="Hijri date one day earlier" title="Hijri date one day earlier">−</button>
+                    <button type="button" onClick={() => hijri.setOffset(hijri.offset + 1)} disabled={hijri.offset >= 1} aria-label="Hijri date one day later" title="Hijri date one day later">+</button>
+                    {hijri.offset !== DEFAULT_HIJRI_OFFSET && (
+                      <button type="button" className="reset" onClick={() => hijri.setOffset(DEFAULT_HIJRI_OFFSET)} title="Back to Bangladesh's usual date (Saudi −1 day)">Reset</button>
+                    )}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="prayerDayTags">
+              {selectedFast?.kinds.map((kind) => <span key={kind} className="prayerTag fast">{FAST_LABELS[kind]}</span>)}
+              {selectedFast?.ramadan && <span className="prayerTag fast">Ramadan</span>}
+              {selectedFast?.forbidden && <span className="prayerTag noFast">{selectedFast.forbidden}</span>}
+              {fastLeft && <span className={`prayerFastLeft${fastLeft.done ? " done" : ""}`}>{fastLeft.text}</span>}
+            </div>
             <p>
               <strong>{dayProgress.logged}</strong> of 5 prayers logged
               {dayProgress.logged > 0 && <> · <strong>{dayProgress.onTime}</strong> on time</>}
@@ -420,18 +466,21 @@ export default function PrayersPage() {
           {weekDays.map((day) => {
             const record = records.find((item) => dayOf(item) === day);
             const date = new Date(`${day}T12:00:00`);
+            const dayHijri = hijri.byDate.get(day);
+            const dayFast = dayHijri ? fastInfo(dayHijri).kinds.map((kind) => FAST_LABELS[kind]).join(" · ") : "";
             return (
               <button
                 key={day}
                 type="button"
                 role="listitem"
-                className={`prayerWeekDay${day === selectedDate ? " selected" : ""}${day === today ? " isToday" : ""}${isFriday(day) ? " isFriday" : ""}`}
+                className={`prayerWeekDay${day === selectedDate ? " selected" : ""}${day === today ? " isToday" : ""}${isFriday(day) ? " isFriday" : ""}${dayFast ? " isFast" : ""}`}
                 onClick={() => setSelectedDate(day)}
-                aria-label={`${longDate(day)}${record ? "" : ", nothing logged"}`}
+                aria-label={`${longDate(day)}${dayFast ? `, ${dayFast}` : ""}${record ? "" : ", nothing logged"}`}
                 aria-current={day === selectedDate ? "date" : undefined}
               >
                 <small>{date.toLocaleDateString("en-US", { weekday: "short" })}</small>
                 <strong>{date.getDate()}</strong>
+                {dayHijri && <em className="prayerWeekHijri" title={dayFast || undefined}>{dayHijri.hijri.day}</em>}
                 <span className="prayerWeekDots">
                   {prayers.map(([key]) => <i key={key} className={`prayer-${record?.[key] || "empty"}`} />)}
                 </span>
@@ -455,7 +504,8 @@ export default function PrayersPage() {
                 {nowSpan && (
                   <div className="prayerName">
                     <strong>
-                      {prayerLabel(key, label, selectedDate)}<span className="prayerTag now">Now</span>
+                      {prayerLabel(key, label, selectedDate)}
+                      {!makruh && <span className="prayerTag now">Now</span>}
                       {makruh && (
                         <button
                           type="button"
@@ -476,7 +526,7 @@ export default function PrayersPage() {
                   <TimeBar
                     className={makruh ? "prayerNowBar isMakruh" : "prayerNowBar"}
                     progress={spanProgress(nowSpan, minuteNow)}
-                    label={`${prayerLabel(key, label, selectedDate)}, ${clock(nowSpan.start)} – ${clock(nowSpan.end)}, ${formatLeft(nowSpan.end - minuteNow)} left${timeNow?.restricted ? ", makruh time" : ""}`}
+                    label={`${prayerLabel(key, label, selectedDate)}, ${clock(nowSpan.start)} – ${clock(nowSpan.end)}, ${formatLeft(nowSpan.end - minuteNow)} left${makruh ? ", grace time (makruh)" : ""}`}
                   >
                     <span className="timeBarRange">{clock(nowSpan.start)} – {clock(nowSpan.end)}</span>
                     <b className="timeBarLeft">
