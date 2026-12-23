@@ -10,8 +10,8 @@ android {
         applicationId "com.expensetracker.app"
         minSdk 26
         targetSdk 35
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
         // The deployed site the app opens. Change it here if the domain changes.
         buildConfigField "String", "START_URL", '"https://expense-tracker-snowy-one-20.vercel.app/"'
     }
