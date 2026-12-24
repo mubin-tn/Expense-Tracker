@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { FAST_LABELS, fastInfo, upcomingFasts, type FastDay } from "../lib/fasting";
+import { FAST_LABELS, fastInfo, ramadanCountdown, upcomingFasts, type FastDay } from "../lib/fasting";
 import { clock, formatLeft, spanProgress, toMinutes } from "../lib/prayerTimes";
 import { zonedNow } from "../lib/prayerLocation";
 import TimeBar from "./TimeBar";
@@ -14,11 +14,12 @@ const shiftDay = (day: string, by: number) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 const shortDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const fullDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
 /**
- * Sunnah fasting where you are: today's or tomorrow's fast (Monday, Thursday,
- * Ayyam al-Bid) with the time left to iftar or to the end of suhoor, or the
- * next fast day. `byDate`: local Hijri dates and times
+ * Fasting where you are: today's or tomorrow's fast (Ramadan, or a sunnah
+ * fast) with the time left to iftar or to the end of suhoor, or the next fast
+ * day; and how far Ramadan is. `byDate`: local Hijri dates and times
  * (useHijriCalendar); `zone`: the city's time zone, for its clock.
  */
 export default function FastingCard({ byDate, failed, zone }: { byDate: Map<string, FastDay>; failed: boolean; zone?: string }) {
@@ -40,7 +41,7 @@ export default function FastingCard({ byDate, failed, zone }: { byDate: Map<stri
 
   if (failed) return null; // offline: the rest of the page still works
   if (!today) {
-    return <section className="panel fastCard" aria-label="Sunnah fasting"><div className="fastBody"><p className="fastNote">Loading fasting times…</p></div></section>;
+    return <section className="panel fastCard" aria-label="Fasting"><div className="fastBody"><p className="fastNote">Loading fasting times…</p></div></section>;
   }
 
   const info = fastInfo(today);
@@ -48,12 +49,12 @@ export default function FastingCard({ byDate, failed, zone }: { byDate: Map<stri
   const fajr = toMinutes(today.fajr);
   const maghrib = toMinutes(today.maghrib);
   const labels = (kinds: typeof info.kinds) => kinds.map((kind) => FAST_LABELS[kind]).join(" · ");
+  /** Ramadan is fard; a sunnah fast is your choice. */
+  const optional = !info.ramadan && <span> if you are fasting</span>;
 
   let status: ReactNode;
   if (info.forbidden) {
     status = <p className="fastNote forbidden">{info.forbidden}: fasting is not allowed today.</p>;
-  } else if (info.ramadan) {
-    status = <p className="fastNote">Ramadan: the fast of today is fard. Iftar at {clock(maghrib)}.</p>;
   } else if (info.kinds.length && minute < fajr) {
     const nightStart = yesterday ? toMinutes(yesterday.maghrib) - 1440 : fajr - 600;
     status = (
@@ -68,7 +69,7 @@ export default function FastingCard({ byDate, failed, zone }: { byDate: Map<stri
   } else if (info.kinds.length && minute < maghrib) {
     status = (
       <>
-        <p className="fastToday"><strong>Today: {labels(info.kinds)}</strong> <span>if you are fasting</span></p>
+        <p className="fastToday"><strong>Today: {labels(info.kinds)}</strong>{optional}</p>
         <TimeBar className="fastBar" progress={spanProgress({ start: fajr, end: maghrib }, minute)} label={`Iftar at ${clock(maghrib)}, ${formatLeft(maghrib - minute)} left`}>
           <span>Iftar {clock(maghrib)}</span>
           <b className="timeBarLeft">{formatLeft(maghrib - minute)} to iftar</b>
@@ -103,10 +104,20 @@ export default function FastingCard({ byDate, failed, zone }: { byDate: Map<stri
     );
   }
 
+  // Ramadan: the days to it (exact once its month is loaded, else about), or the days left in it.
+  const ramadan = ramadanCountdown(today, bdDays);
+  const about = ramadan.exact ? "" : "≈ ";
+  const ramadanLine = ramadan.phase === "during" ? (
+    <>☾ Ramadan, day <strong>{ramadan.day}</strong> · {ramadan.exact ? "" : "about "}<strong>{ramadan.left} day{ramadan.left === 1 ? "" : "s"}</strong> left</>
+  ) : (
+    <>☾ Ramadan in <strong>{about}{ramadan.days} day{ramadan.days === 1 ? "" : "s"}</strong> · {about}{fullDate(ramadan.date)}{ramadan.exact ? ", if the moon is sighted" : ""}</>
+  );
+
   return (
-    <section className="panel fastCard" aria-label="Sunnah fasting">
+    <section className="panel fastCard" aria-label="Fasting">
       <div className="fastBody">
         {status}
+        <p className="fastRamadanSoon">{ramadanLine}</p>
       </div>
     </section>
   );

@@ -11,7 +11,7 @@ import Pagination, { usePagedRows } from "../components/Pagination";
 import type { KahfStatus, PrayerKey, PrayerPeriod, PrayerRecord, PrayerStatus, RecitationKey } from "../lib/types";
 import { getLocalDateString, PAGE_SIZES } from "../lib/utils";
 import { timingsUrl, usePrayerLocation, zonedNow } from "../lib/prayerLocation";
-import { clock, dayPlan, formatLeft, nowIn, spanProgress, toMinutes, type Restricted } from "../lib/prayerTimes";
+import { clock, dayPlan, formatLeft, nowIn, spanProgress, type Restricted } from "../lib/prayerTimes";
 import { EditIcon, HistoryIcon } from "../components/Icons";
 import { BookGlyph, CalendarGlyph, ChartGlyph, CrossGlyph, MosqueGlyph, PeopleGlyph, StatSummary, StatTile } from "../components/StatTile";
 
@@ -305,19 +305,6 @@ export default function PrayersPage() {
     observer.observe(line);
     return () => observer.disconnect();
   }, [dayLineText]);
-  /** Time left for the selected day's fast: to the end of suhoor, then to iftar. */
-  const fastLeft = (() => {
-    if (!selectedHijri || !selectedFast || selectedFast.forbidden || (!selectedFast.kinds.length && !selectedFast.ramadan)) return null;
-    const ahead = Math.round((new Date(`${selectedDate}T12:00:00`).getTime() - new Date(`${here.date}T12:00:00`).getTime()) / 86400000);
-    if (ahead < 0) return null;
-    const fajr = ahead * 1440 + toMinutes(selectedHijri.fajr);
-    const maghrib = ahead * 1440 + toMinutes(selectedHijri.maghrib);
-    const left = (minutes: number) =>
-      minutes >= 1440 ? `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h` : formatLeft(minutes);
-    if (minuteNow < fajr) return { text: `Suhoor ends in ${left(fajr - minuteNow)}`, done: false };
-    if (minuteNow < maghrib) return { text: `${left(maghrib - minuteNow)} to iftar`, done: false };
-    return { text: "Fast complete ✓", done: true };
-  })();
 
   // The next prayer today, highlighted.
   const nextPrayer = useMemo(() => {
@@ -412,7 +399,6 @@ export default function PrayersPage() {
               <h2>
                 <span className="dateLong">{longDate(selectedDate)}</span>
                 <span className="dateShort">{shortDate(selectedDate)}</span>
-                {selectedDate === today && <span className="prayerTag today">Today</span>}
                 {isFriday(selectedDate) && <span className="prayerTag friday">Jummah</span>}
               </h2>
               {selectedHijri && (
@@ -422,10 +408,8 @@ export default function PrayersPage() {
               )}
             </div>
             <div className="prayerDayTags">
-              {selectedFast?.kinds.map((kind) => <span key={kind} className="prayerTag fast">{FAST_LABELS[kind]}</span>)}
-              {selectedFast?.ramadan && <span className="prayerTag fast">Ramadan</span>}
+              {selectedFast?.kinds.map((kind) => <span key={kind} className={`prayerTag fast${kind === "ramadan" ? " ramadan" : ""}`}>{FAST_LABELS[kind]}</span>)}
               {selectedFast?.forbidden && <span className="prayerTag noFast">{selectedFast.forbidden}</span>}
-              {fastLeft && <span className={`prayerFastLeft${fastLeft.done ? " done" : ""}`}>{fastLeft.text}</span>}
             </div>
             <p>
               <strong>{dayProgress.logged}</strong> of 5 prayers logged

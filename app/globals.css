@@ -1498,8 +1498,10 @@ body:has(.modalBackdrop) .menuFab { display: none; }
 .prayerTag.noFast { margin-left: 6px; background: #fdecec; color: #b91c1c; }
 .prayerDayLine { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 /* --dayFit: set by the page, the largest scale (≤ 1) that keeps the line from wrapping. */
-.prayerDayTitle .prayerDayLine h2 { flex: none; flex-wrap: nowrap; gap: 6px; font-size: calc(24px * var(--dayFit, 1)); white-space: nowrap; }
-.prayerDayLine h2 .prayerTag { flex: none; }
+.prayerDayTitle .prayerDayLine h2 { flex: none; flex-wrap: nowrap; gap: 6px; font-size: calc(20px * var(--dayFit, 1)); white-space: nowrap; }
+/* Not the small, light text that ".panel h2 span" gives spans in headings. */
+.prayerDayLine h2 .dateLong, .prayerDayLine h2 .dateShort { font-size: inherit; font-weight: inherit; }
+.prayerDayLine h2 .prayerTag { flex: none; font-size: 11px; font-weight: 800; }
 .prayerDayLine .dateShort { display: none; }
 @media (max-width: 560px) {
   .prayerDayLine .dateLong { display: none; }
@@ -1508,9 +1510,7 @@ body:has(.modalBackdrop) .menuFab { display: none; }
 .prayerDayTags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .prayerDayTags:empty { display: none; }
 .prayerDayTags .prayerTag { margin-left: 0; }
-.prayerFastLeft { color: #ffe9a8; font-size: 12px; font-weight: 800; }
-.prayerFastLeft.done { color: #b9f3d6; }
-.prayerHijri { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; font-size: calc(17px * var(--dayFit, 1)); font-weight: 700; white-space: nowrap; opacity: .95; }
+.prayerHijri { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; font-size: calc(20px * var(--dayFit, 1)); font-weight: 700; white-space: nowrap; opacity: .95; }
 .prayerHijriAdjust { display: inline-flex; gap: 3px; }
 .prayerHijriAdjust button { min-width: 24px; height: 22px; padding: 0 6px; border: 1px solid rgba(255,255,255,.45); border-radius: 6px; background: rgba(255,255,255,.12); color: inherit; font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer; }
 .prayerHijriAdjust button.reset { font-size: 11px; }
@@ -1530,3 +1530,7 @@ body:has(.modalBackdrop) .menuFab { display: none; }
 .prayerOtherCity button { flex: none; padding: 6px 12px; }
 .prayerSettingsNote { margin: 0; color: #69758a; font-size: 12px; line-height: 1.4; }
 .prayerSettingsError { margin: 0; color: #b91c1c; font-size: 12px; font-weight: 700; }
+.prayerTag.fast.ramadan { background: #fff1c2; color: #7a5300; }
+.fastRamadanSoon { margin: 0; padding: 7px 10px; border-radius: 8px; background: #fff7dc; color: #6b4a00; font-size: 13px; }
+.fastRamadanSoon strong { color: #7a5300; }
+.fastCard { border-radius: 14px; }

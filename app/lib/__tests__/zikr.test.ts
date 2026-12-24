@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { ADHKAR_ITEMS, ADHKAR_KEYS, adhkarComplete, forTime, type AdhkarEntry, heatLevel, lastDays, monthDays, monthGrid, monthStats, monthToDate, shiftDay, shiftMonth, streak, sumDays, totalsByDay } from "../zikr";
+import { ADHKAR_ITEMS, ADHKAR_KEYS, adhkarComplete, counterFor, forTime, type AdhkarEntry, heatLevel, lastDays, monthDays, monthGrid, monthStats, monthToDate, shiftDay, shiftMonth, streak, sumDays, totalsByDay } from "../zikr";
 
 describe("days", () => {
   it("shifts across months and years", () => {
@@ -109,5 +109,18 @@ describe("month dashboard", () => {
     const totals = new Map([["2026-12-01", 100], ["2026-12-03", 300], ["2026-12-20", 50]]);
     const stats = monthStats(totals, monthDays("2026-12"), "2026-12-04");
     expect(stats).toEqual({ total: 400, active: 2, elapsed: 4, average: 100, best: { day: "2026-12-03", value: 300 } });
+  });
+});
+
+describe("adhkar that count on the zikr counter", () => {
+  const list = [
+    { id: 1, name: "SubhanAllah", arabic: "سُبْحَانَ اللّٰهِ", target: 33 },
+    { id: 5, name: "Astaghfirullah", arabic: "أَسْتَغْفِرُ اللّٰهَ", target: 100 },
+  ];
+  it("adds the morning istighfar to Astaghfirullah, by name or by its Arabic", () => {
+    expect(counterFor(33, list)?.id).toBe(5);
+    expect(counterFor(33, [{ id: 9, name: "Istighfar", arabic: "أَسْتَغْفِرُ اللّٰهَ وَأَتُوبُ إِلَيْهِ", target: 100 }])?.id).toBe(9);
+    expect(counterFor(33, [{ ...list[1], archived: true }])).toBeNull();
+    expect(counterFor(34, list)).toBeNull();
   });
 });

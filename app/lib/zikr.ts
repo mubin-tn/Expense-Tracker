@@ -35,6 +35,25 @@ export const ADHKAR_ITEMS: { key: string; name: string; times: number; orders: n
   { key: "subhanAllahiWaBihamdihi", name: "SubhanAllahi wa bihamdihi", times: 100, orders: [34] },
 ];
 
+/** Arabic without its vowel marks, and with one kind of alif, to compare words. */
+const bareArabic = (text: string) => text.replace(/[\u064B-\u065F\u0670\u06E1]/g, "").replace(/[أإآٱ]/g, "ا");
+
+/**
+ * Adhkar entries that are also on the zikr counter: reading them in the
+ * adhkar adds to that zikr's count. Entry order → how to find the zikr.
+ */
+const COUNTED_ADHKAR: Record<number, { name: RegExp; arabic: string }> = {
+  33: { name: /astaghfir/i, arabic: "استغفر" }, // Astaghfirullaha wa atubu ilaih, 100 times
+};
+
+/** The counter zikr an adhkar entry adds to, if any (by its name or its Arabic). */
+export function counterFor(order: number, dhikrs: Dhikr[]) {
+  const match = COUNTED_ADHKAR[order];
+  if (!match) return null;
+  const usable = dhikrs.filter((item) => !item.archived);
+  return usable.find((item) => match.name.test(item.name)) ?? usable.find((item) => bareArabic(item.arabic).includes(match.arabic)) ?? null;
+}
+
 /** One adhkar in full, from public/data/adhkar.json. */
 export type AdhkarEntry = {
   order: number;

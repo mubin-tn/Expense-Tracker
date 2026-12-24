@@ -45,14 +45,17 @@ function useRemaining(day: string, time: AdhkarTime) {
 /**
  * The morning or evening adhkar in full: Arabic, transliteration, meaning,
  * virtue and source, with a tap counter for the repeats. Finishing the entries
- * behind a checklist item ticks that item.
+ * behind a checklist item ticks that item. Repeats of an entry that is also on
+ * the zikr counter (istighfar) are passed to `onCount` as they are read.
  */
-export default function AdhkarReader({ time, day, focusOrder, ticked, onTick, onClose }: {
+export default function AdhkarReader({ time, day, focusOrder, ticked, onTick, onCount, onClose }: {
   time: AdhkarTime;
   day: string;
   focusOrder: number | null;
   ticked: string[];
   onTick: (keys: string[]) => void;
+  /** Repeats read of an entry (not undone: tapping a finished entry starts it again without taking any away). */
+  onCount?: (order: number, read: number) => void;
   onClose: () => void;
 }) {
   useBodyScrollLock();
@@ -110,12 +113,16 @@ export default function AdhkarReader({ time, day, focusOrder, ticked, onTick, on
     const now = remaining(entry);
     const next = { ...left, [entry.order]: now === 0 ? entry.count : now - 1 }; // tap a finished one to start again
     setLeft(next);
+    if (now > 0) onCount?.(entry.order, 1);
     try { navigator.vibrate?.(next[entry.order] === 0 ? [50, 60, 50] : 10); } catch { /* no vibration */ }
     const keys = withFinished(next);
     if (keys) onTick(keys);
   }
 
   function finishAll() {
+    for (const entry of list) {
+      if (remaining(entry) > 0) onCount?.(entry.order, remaining(entry));
+    }
     setLeft(Object.fromEntries(list.map((entry) => [entry.order, 0])));
     onTick(ADHKAR_KEYS);
   }

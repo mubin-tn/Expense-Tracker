@@ -8,7 +8,7 @@ import MonthView from "./MonthView";
 import { BookGlyph } from "../../components/StatTile";
 import { getLocalDateString } from "../../lib/utils";
 import {
-  ADHKAR_ITEMS, ADHKAR_KEYS, adhkarComplete, lastDays, shiftDay, streak, sumDays, totalsByDay,
+  ADHKAR_ITEMS, ADHKAR_KEYS, adhkarComplete, counterFor, lastDays, shiftDay, streak, sumDays, totalsByDay,
   type AdhkarDay, type AdhkarTime, type Dhikr, type DhikrCount,
 } from "../../lib/zikr";
 
@@ -167,6 +167,20 @@ export default function ZikrPage() {
       flush(true);
     };
   }, [flush]);
+
+  /** Adds read repeats to a zikr's count on a day (from the adhkar reader). */
+  function addCount(dhikrId: number, date: string, read: number) {
+    if (read <= 0) return;
+    setCounts((current) => {
+      const before = current.find((row) => row.dhikrId === dhikrId && row.date === date)?.count ?? 0;
+      const rest = current.filter((row) => !(row.dhikrId === dhikrId && row.date === date));
+      return [...rest, { dhikrId, date, count: before + read }];
+    });
+    const key = `${dhikrId}|${date}`;
+    pending.current.set(key, (pending.current.get(key) ?? 0) + read);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => flush(), 800);
+  }
 
   function tap(delta: number) {
     if (!active) return;
@@ -546,6 +560,10 @@ export default function ZikrPage() {
           focusOrder={reader.order}
           ticked={adhkarFor(adhkarDate)?.[reader.time] ?? []}
           onTick={(keys) => saveAdhkar(reader.time, keys)}
+          onCount={(order, read) => {
+            const dhikr = counterFor(order, dhikrs);
+            if (dhikr) addCount(dhikr.id, adhkarDate, read);
+          }}
           onClose={() => setReader(null)}
         />
       )}
